@@ -1,88 +1,141 @@
 # FieldNote
 
-**Speak once, four systems update.** A hands-free voice co-pilot for AC, appliance and electrical technicians. A technician says one sentence in Telugu, Hindi, English or a mix; a Gemini Live agent reads back the parts and total, and on a spoken "yes" updates the job ticket, deducts toolbox stock, creates the invoice and prepares the customer's WhatsApp summary. Discounts, warranty claims and big bills go to a supervisor, whose decision is spoken back. With no signal, notes queue on the phone and sync later. Every job shows what it cost to process.
+**Speak once, four systems update.** FieldNote is a hands-free voice co-pilot for AC, appliance and electrical technicians in India.
+
+A technician says one sentence in Telugu, Hindi, English or a mix. A Gemini Live agent reads back the parts and the total. On a spoken "yes" it:
+- updates the job ticket;
+- takes the parts out of the toolbox stock;
+- creates the invoice;
+- prepares the customer's WhatsApp summary.
+
+Discounts, warranty claims and big bills go to a supervisor, and their decision is spoken back to the technician. With no signal, notes queue on the phone and sync later. Every job shows what it cost to process.
+
+**Live demo:** https://fieldnote-production-8567c5c5.up.railway.app
+**Supervisor console:** https://fieldnote-production-8567c5c5.up.railway.app/supervisor (PIN **2041**)
+
+Use Chrome on Android for the best results, and allow the microphone and camera. On a laptop, open the supervisor console next to a phone running the technician app.
+
+## What it does
+
+**For the technician (phone)**
+- **Voice close-out.** Describe the repair in your own words. The agent matches the parts (with English, Telugu and Hindi names), prices the bill, reads it back, and closes the job on "yes". You can cut in at any point to change something.
+- **Camera help.** Turn on the camera during a call. The agent watches as you work: it reads model plates, spots the part you are holding, and speaks up when something looks wrong. One switch changes it from guiding as you work to answering only when asked.
+- **Asks the supervisor for you.** When the agent needs a decision it cannot make, it sends the question with a camera picture into the supervisor's chat. It never claims to have sent something it did not.
+- **Photos and videos to the supervisor.** Send up to 6 photos or short videos (15 MB each) with a note, then carry on working. AI describes what the pictures show for the supervisor, in their language.
+- **Walkie-talkie.** Hold to talk to the supervisor. Messages are transcribed, translated into the listener's language, and can be played in a voice in that language.
+- **Works offline.** Voice notes are saved on the phone with no signal. When the signal returns they turn into a priced draft that closes with one tap.
+- **Mobile-first.** Installs to the home screen as an app (PWA), runs full screen, and gives haptic feedback on key actions.
+
+**For the supervisor (laptop or phone)**
+- **Approvals and chats** in one place: discount, warranty and big-bill requests, and the technicians' questions, photos and voice notes. Approve or reject by tap, voice or typed reply. The decision is spoken back to the technician during the live call.
+- **Call summaries** of each approval call, in English or the supervisor's own language (one-tap toggle).
+- **Add stock from a bill.** Photograph a supplier bill, and AI reads the items, quantities and prices into stock for review before saving.
+- **Jobs, team, stock and analytics,** plus a per-job cost page (`/supervisor/economics`) and the noise and barge-in field-test log (`/supervisor/tests`).
 
 ## Try it (reviewer path)
 
-1. Open the app link on a phone (Chrome on Android works best) and allow the microphone.
-2. Tap **Job #2041** → tap the mic → say: *"Gas leak undi, capacitor replace chesanu, toolbox nunchi oka capacitor teesukunna. Bill pampu."* (or any sentence about fixing the AC).
-3. The agent reads back **"1 capacitor · Total ₹850"**. Say *"Haa, pampu"* (or tap **Yes, send**).
-4. To see an approval: while it reads back, cut in with *"Aagu, aagu, repeat customer, padi percent discount ivvu."* Then open **/supervisor** on a laptop (PIN **2041**), tap **Approve**, and hear the agent say the new total, ₹765.
-5. Offline: on Today, open **⋯ → Offline mode**, open **Job #2042**, tap **Record note** and say *"Fridge cooling ledu, relay maarchanu, oka relay vaadanu, labour four hundred."* Turn Offline mode off: the note syncs into **"1 relay · Total ₹620"**; one tap closes the job.
-6. Open **/supervisor/economics** for the per-job cost, and **/supervisor/tests** for the noise and barge-in test log.
+1. Open the live demo on a phone and allow the microphone. You are signed in as **Ravi**. Use the menu on the Today screen to switch technician.
+2. Tap **Job #2041** (Voltas split AC). Start the call and say: *"Gas leak undi, capacitor replace chesanu, toolbox nunchi oka capacitor teesukunna. Bill pampu."* Any sentence about fixing the AC works.
+3. The agent reads back **"1 capacitor · Total ₹850"**. Say *"Haa, pampu"* or tap **Yes, send**. The job closes, stock goes down by one and the invoice link is ready.
+4. **Approval:** on another job, while the agent reads back the bill, cut in with *"Aagu, aagu, repeat customer, padi percent discount ivvu."* Open the supervisor console on a laptop (PIN **2041**), tap **Approve**, and hear the agent say the new total.
+5. **Camera help:** on **Job #2038** (Daikin AC, display blinking), turn on the camera, point it at the unit, and ask what to check.
+6. **Photos:** on any job, tap the photos button, take two or three pictures, add a note and send. They appear in the supervisor's chat with an AI description.
+7. **Offline:** on Today, open **⋯ → Offline mode**. Open **Job #2042**, tap **Record voice note** and say *"Fridge cooling ledu, relay maarchanu, oka relay vaadanu, labour four hundred."* Turn Offline mode off. The note syncs into **"1 relay · Total ₹620"**, and one tap closes the job.
+8. **Bill intake:** in the supervisor console, go to **Stock → Add from a bill** and photograph any parts bill.
 
-**Reset demo** (top right of /supervisor) restores the seed data between takes. Field test runs are kept.
+**Reset demo** in the supervisor console restores the sample data between takes. Field-test runs are kept.
 
-## Measured so far (local tests with real Gemini, 5 Dec 2026)
+The demo runs on a free Gemini API key with small daily limits. If an AI step seems slow or fails, the daily quota is probably used up. It resets at 1:30 PM IST.
+
+## Measured (local tests with real Gemini, 5 Dec 2026)
 
 | Check | Result |
 |---|---|
-| Telugu-English close-out (#2041) | Read-back "1 capacitor · Total ₹850"; on "yes" stock 4 → 3, invoice created, WhatsApp link ready |
-| Barge-in with discount | Playback stopped 226–249 ms after the speaker started talking; agent re-proposed ₹765 and sent it for approval |
-| Supervisor approval spoken back | Approve on /supervisor → agent said "Discount approved, Total ₹765, bill send chesanu" in the same session |
-| Offline note (#2042) | Saved with no signal, survived reload, synced in 6 s to "1 relay · Total ₹620", one tap committed, stock 2 → 1 |
+| Telugu-English close-out (#2041) | Read back "1 capacitor · Total ₹850". On "yes": stock 4 → 3, invoice created, WhatsApp link ready |
+| Barge-in with a discount | Playback stopped 226–249 ms after the speaker started talking. The agent re-proposed ₹765 and sent it for approval |
+| Supervisor approval spoken back | After Approve, the agent said "Discount approved, Total ₹765, bill send chesanu" in the same call |
+| Offline note (#2042) | Saved with no signal, survived a reload, synced in 6 s to "1 relay · Total ₹620". One tap committed it, stock 2 → 1 |
 | Exactly once | Saying yes twice, or replaying a queued commit, writes once (one stock ledger row) |
-| Cost of a live job | ₹1.80 measured (33 s audio in, 18 s out, 15.4k text/tool tokens) at paid rates; PRD worked example ₹2.65 |
-
-The noisy-room field tests (12 runs, fan/AC and traffic noise) are run on a real phone and logged at /supervisor/tests.
+| Cost of a live job | ₹1.80 measured at paid rates (33 s audio in, 18 s out, 15.4k text and tool tokens). The PRD worked example is ₹2.65 |
 
 ## How it works
 
 ```
-Phone (Next.js PWA)                         Server (Next.js on Cloud Run)              Google
-─────────────────────                       ─────────────────────────────              ──────
-tap mic ──POST /api/live-token────────────▶ mint 1-use ephemeral token,  ────────────▶ Gemini API
+Phone (Next.js PWA)                         Server (Next.js)                           Google
+─────────────────────                       ────────────────                           ──────
+start call ──POST /api/live-token─────────▶ mint 1-use ephemeral token,  ────────────▶ Gemini API
                                             locked to model, tools, job context
 mic → AudioWorklet 16 kHz PCM ─────────────────── WebSocket (token) ──────────────────▶ Gemini Live
-agent audio 24 kHz ◀──────────────────────────────────────────────────────────────────  (gemini-3.8-live)
-toolCall ──POST /api/jobs/:id/tools/:name─▶ propose / commit / approval / send ──────▶ Firestore
-                                            (zod-validated, one transaction,
-                                             idempotent on the draft id)
-offline: WAV note in IndexedDB ──later──▶   /api/process-note → gemini-3.5-flash ─────▶ Gemini API
-                                            → same draft shape → one-tap commit
+camera frames (when on) ──────────────────────────────────────────────────────────────▶ (gemini-3.8-live)
+agent audio 24 kHz ◀──────────────────────────────────────────────────────────────────
+toolCall ──POST /api/jobs/:id/tools/:name─▶ propose / commit / approval /
+                                            ask_supervisor / log_finding ─────────────▶ data store
+                                            (zod-validated, idempotent)
+voice notes, photos, bills ───────────────▶ gemini-3.5-flash (flash-lite fallback) ───▶ Gemini API
+offline: WAV note in IndexedDB ──later──▶   /api/process-note → same draft → one-tap commit
 ```
 
-- **Voice:** the browser talks straight to the Gemini Live API with a short-lived token, so the API key never reaches the phone and there is no separate voice gateway. Automatic voice activity detection uses low start-of-speech sensitivity so fans and compressors don't trigger it; on `interrupted` every queued audio buffer is stopped at once.
-- **Writes happen in two steps:** `propose_close_out` prices the bill and checks guardrails (discount > 5%, warranty, bill > ₹5,000, stock-out) and only writes a draft; `commit_close_out` runs one transaction for the job, toolbox stock, ledger and invoice, and stores its result under `ops/commit-<draft>` so a repeat returns the first result.
-- **Offline:** the phone counts as offline when `navigator.onLine` is false, two `/api/health` pings fail, or Offline mode is on. Notes are recorded as 16 kHz WAV (Gemini accepts WAV inline, not WebM) and kept in IndexedDB (Dexie) with an outbox; the sync worker retries with 2 s → 60 s backoff and marks items *Needs review* after 5 failures.
-- **Economics:** the phone meters audio seconds in and out and reads text/tool tokens from the Live `usageMetadata`; the server prices each job with the formula in `src/lib/economics.ts`. Rates and the exchange rate are editable on the Economics tab.
+- **Voice.** The browser talks straight to the Gemini Live API with a short-lived token. The API key never reaches the phone, and no separate voice server is needed. Voice detection uses low start-of-speech sensitivity so fans and compressors don't trigger it. When the technician interrupts, all queued audio stops at once.
+- **Camera help.** The phone sends camera frames into the live call. It checks for big changes in the picture and prompts the agent to look again after the view changes, so guidance arrives without being asked. Proactive audio lets the agent stay silent when there is nothing useful to say.
+- **Two-step writes.** `propose_close_out` prices the bill, checks the guardrails and writes only a draft. The guardrails are: discount over 5%, warranty, bill over ₹5,000, and out of stock. `commit_close_out` then updates the job, toolbox stock, stock ledger and invoice together, keyed to the draft, so a repeat returns the first result instead of writing twice.
+- **Talking to the supervisor.** `request_approval` handles billing decisions and `ask_supervisor` handles everything else. Both post into the supervisor's chat with the job context and a camera picture. The agent is only allowed to say it has asked once one of these calls succeeds.
+- **Languages.** Messages, photo descriptions and call summaries are translated into the listener's language with Gemini. Spoken versions use Gemini text-to-speech in a voice distinct from the agent's.
+- **Offline.** The phone counts as offline when the browser reports no connection, two health checks fail, or Offline mode is on. Notes are recorded as 16 kHz WAV and kept in IndexedDB (Dexie) with an outbox. The sync worker retries with a 2 s → 60 s backoff and marks items *Needs review* after 5 failures.
+- **Cost per job.** The phone meters audio seconds in and out and reads text and tool tokens from the Live usage data. The server prices each job with the formula in `src/lib/economics.ts`. Rates and the exchange rate can be edited.
+
+## Built with
+
+Next.js 16 (App Router) · React · TypeScript · Tailwind CSS v4 · Gemini Live API (`gemini-3.8-live`) · Gemini 3.5 Flash / Flash-Lite · Gemini TTS · zod · Dexie (IndexedDB) · Firestore (optional) · deployed on Railway (Docker), with a Cloud Run script included.
 
 ## Run locally
 
 ```bash
 npm install
-cp .env.example .env.local      # then paste your GEMINI_API_KEY (AI Studio, free tier is fine)
-npm run dev                     # http://localhost:3000, in-memory data seeded on boot
+cp .env.example .env.local      # then add your GEMINI_API_KEY from Google AI Studio
+npm run dev                     # http://localhost:3000, in-memory data seeded on start
 ```
 
-The mic needs HTTPS on a phone. To test on your own phone: `cloudflared tunnel --url http://localhost:3000` and open the https URL it prints.
+A phone needs HTTPS for the microphone and camera. To test on your own phone, run `cloudflared tunnel --url http://localhost:3000` and open the https address it prints.
 
 | Variable | Default | Meaning |
 |---|---|---|
 | `GEMINI_API_KEY` | (required) | Gemini API key, server-side only |
-| `DATA_BACKEND` | `memory` | `memory` (seeded on boot, single instance) or `firestore` |
+| `DATA_BACKEND` | `memory` | `memory` (seeded on start, single instance) or `firestore` |
 | `GOOGLE_CLOUD_PROJECT` | | Firestore project |
 | `LIVE_MODEL` | `gemini-3.8-live` | Live voice model |
-| `NOTE_MODEL` | `gemini-3.5-flash` | Offline note model |
-| `PUBLIC_BASE_URL` | request host | Origin used in WhatsApp invoice links |
-| `SUPERVISOR_PIN` | `2041` | Gates /supervisor |
+| `NOTE_MODEL` | `gemini-3.5-flash` | Notes, photos, bills and translation |
+| `PUBLIC_BASE_URL` | request host | Address used in WhatsApp invoice links |
+| `SUPERVISOR_PIN` | `2041` | PIN for the supervisor console |
 
-## Deploy to Cloud Run
+## Deploy
+
+**Railway (the live demo):** install the Railway CLI, then run `railway init`, set the variables above (`DATA_BACKEND=memory`), and run `railway up`. Railway builds the included `Dockerfile` (Next.js standalone output).
+
+**Cloud Run with Firestore:**
 
 ```bash
 GEMINI_API_KEY=... ./deploy.sh <your-project-id> [supervisor-pin]
 ```
 
-This enables the APIs, creates Firestore in `asia-south1`, stores the key in Secret Manager, seeds Firestore (`npm run seed`), deploys with `gcloud run deploy --source .` (Dockerfile, standalone output, min 0 / max 3 instances, 512 MiB) and sets `PUBLIC_BASE_URL` to the service URL.
+The script:
+- enables the APIs and creates Firestore in `asia-south1`;
+- stores the key in Secret Manager;
+- seeds Firestore;
+- deploys from source with the Dockerfile;
+- sets `PUBLIC_BASE_URL`.
 
 ## Project map
 
-- `src/lib/closeout.ts`: part matching (English/Telugu/Hindi aliases), pricing, guardrails, propose/commit/approval/send
-- `src/lib/live/session.ts`, `src/lib/live/audio.ts`, `public/worklets/mic-processor.js`: browser Live session, mic, playback, barge-in, metering
-- `src/lib/live-config.ts`: system instruction, tool declarations, VAD settings
-- `src/lib/offline/*`: connectivity, IndexedDB queue, sync worker
-- `src/lib/store/*`: `DataStore` interface with in-memory and Firestore versions
-- `seed/demo.json`: the demo technician, toolbox, jobs, parts and prices
-- `docs/PRD.md`: the product requirements
+- `src/app/job/[id]/JobScreen.tsx`: the technician's job screen (live call, camera, chat, photos, offline notes).
+- `src/app/supervisor/*`: the supervisor console (approvals and chats, jobs, team, stock, bill intake, analytics, tests).
+- `src/lib/live/session.ts`, `src/lib/live/audio.ts`, `public/worklets/`: browser Live session, mic, playback, barge-in, camera watching, metering.
+- `src/lib/live-config.ts`: the agent's instructions, tool declarations and voice detection settings.
+- `src/lib/closeout.ts`: part matching, pricing, guardrails, and propose/commit/approval/send.
+- `src/lib/ask-supervisor.ts`, `src/lib/voice-messages.ts`, `src/lib/media-messages.ts`: questions, walkie messages and photos for the supervisor.
+- `src/lib/bill-reader.ts`, `src/lib/approval-summary.ts`: supplier bill reading and call summaries.
+- `src/lib/offline/*`: connection checks, the IndexedDB queue and the sync worker.
+- `src/lib/store/*`: the data store, with in-memory and Firestore versions.
+- `seed/demo.json`: demo technicians, toolboxes, jobs, parts and prices.
+- `docs/PRD.md`: product requirements.
 
-The production technician app is planned as Android; this prototype is a mobile web app so reviewers can try it from a link. All names and numbers in the demo data are made up.
+The production technician app is planned for Android. This prototype is a mobile web app so reviewers can try it from a link. All names and numbers in the demo data are made up.
