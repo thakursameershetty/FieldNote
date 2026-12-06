@@ -1,0 +1,327 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+
+const fmt = (s: number) => {
+  if (!Number.isFinite(s) || s < 0) s = 0;
+  const m = Math.floor(s / 60);
+  return `${m}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+};
+
+function Svg({ children, className = "h-5 w-5" }: { children: React.ReactNode; className?: string }) {
+  return (
+    <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+      {children}
+    </svg>
+  );
+}
+const PlayIcon = ({ className }: { className?: string }) => (
+  <Svg className={className}>
+    <path d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5Z" fill="currentColor" stroke="none" />
+  </Svg>
+);
+const PauseIcon = () => (
+  <Svg>
+    <rect x="6" y="4" width="4" height="16" rx="1.2" fill="currentColor" stroke="none" />
+    <rect x="14" y="4" width="4" height="16" rx="1.2" fill="currentColor" stroke="none" />
+  </Svg>
+);
+const SoundIcon = ({ muted }: { muted: boolean }) => (
+  <Svg>
+    <path d="M11 4.7a.7.7 0 0 0-1.2-.5L6.4 7.6A1.4 1.4 0 0 1 5.4 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.4a1.4 1.4 0 0 1 1 .4l3.4 3.4a.7.7 0 0 0 1.2-.5Z" fill="currentColor" />
+    {muted ? (
+      <>
+        <path d="m22 9-6 6" />
+        <path d="m16 9 6 6" />
+      </>
+    ) : (
+      <>
+        <path d="M16 9a5 5 0 0 1 0 6" />
+        <path d="M19.4 18.4a9 9 0 0 0 0-12.8" />
+      </>
+    )}
+  </Svg>
+);
+const FullIcon = ({ on }: { on: boolean }) => (
+  <Svg>
+    {on ? (
+      <>
+        <path d="M8 3v3a2 2 0 0 1-2 2H3" />
+        <path d="M21 8h-3a2 2 0 0 1-2-2V3" />
+        <path d="M3 16h3a2 2 0 0 1 2 2v3" />
+        <path d="M16 21v-3a2 2 0 0 1 2-2h3" />
+      </>
+    ) : (
+      <>
+        <path d="M8 3H5a2 2 0 0 0-2 2v3" />
+        <path d="M21 8V5a2 2 0 0 0-2-2h-3" />
+        <path d="M3 16v3a2 2 0 0 0 2 2h3" />
+        <path d="M16 21h3a2 2 0 0 0 2-2v-3" />
+      </>
+    )}
+  </Svg>
+);
+
+const btn = "grid h-10 w-10 shrink-0 place-items-center rounded-full text-white transition hover:bg-white/15 active:scale-95 focus-visible:outline-2 focus-visible:outline-white";
+
+/** The demo video with FieldNote's own controls: play, time + scrubber, mute, full screen. */
+export function VideoPlayer({ src }: { src: string }) {
+  const wrap = useRef<HTMLDivElement>(null);
+  const video = useRef<HTMLVideoElement>(null);
+  const track = useRef<HTMLDivElement>(null);
+  const [playing, setPlaying] = useState(false);
+  const [started, setStarted] = useState(false);
+  const [t, setT] = useState(0);
+  const [dur, setDur] = useState(0);
+  const [buffered, setBuffered] = useState(0);
+  const [muted, setMuted] = useState(false);
+  const [full, setFull] = useState(false);
+  const [idle, setIdle] = useState(false);
+  const [drag, setDrag] = useState(false);
+  const [hover, setHover] = useState<number | null>(null);
+  const idleTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+
+  const toggle = useCallback(() => {
+    const v = video.current;
+    if (!v) return;
+    if (v.paused || v.ended) void v.play();
+    else v.pause();
+  }, []);
+
+  const seekTo = useCallback((s: number) => {
+    const v = video.current;
+    if (!v || !Number.isFinite(v.duration)) return;
+    v.currentTime = Math.max(0, Math.min(v.duration, s));
+    setT(v.currentTime);
+  }, []);
+
+  const toggleFull = useCallback(() => {
+    const el = wrap.current;
+    const v = video.current as (HTMLVideoElement & { webkitEnterFullscreen?: () => void }) | null;
+    if (!el || !v) return;
+    if (document.fullscreenElement) void document.exitFullscreen();
+    else if (el.requestFullscreen) void el.requestFullscreen();
+    else v.webkitEnterFullscreen?.(); // iPhone Safari
+  }, []);
+
+  const toggleMute = useCallback(() => {
+    const v = video.current;
+    if (!v) return;
+    v.muted = !v.muted;
+    setMuted(v.muted);
+  }, []);
+
+  // Hide the bar while playing and the mouse is still.
+  const wake = useCallback(() => {
+    setIdle(false);
+    clearTimeout(idleTimer.current);
+    idleTimer.current = setTimeout(() => setIdle(true), 2500);
+  }, []);
+
+  useEffect(() => {
+    const v = video.current;
+    if (v && v.readyState >= 1) setDur(v.duration);
+    const onFs = () => setFull(document.fullscreenElement === wrap.current);
+    document.addEventListener("fullscreenchange", onFs);
+    return () => {
+      document.removeEventListener("fullscreenchange", onFs);
+      clearTimeout(idleTimer.current);
+    };
+  }, []);
+
+  const pctAt = (clientX: number) => {
+    const r = track.current!.getBoundingClientRect();
+    return Math.max(0, Math.min(1, (clientX - r.left) / r.width));
+  };
+
+  const onKey = (e: React.KeyboardEvent) => {
+    const v = video.current;
+    if (!v) return;
+    const k = e.key.toLowerCase();
+    if (k === " " || k === "k") toggle();
+    else if (k === "arrowright") seekTo(v.currentTime + 5);
+    else if (k === "arrowleft") seekTo(v.currentTime - 5);
+    else if (k === "m") toggleMute();
+    else if (k === "f") toggleFull();
+    else return;
+    e.preventDefault();
+    wake();
+  };
+
+  // On the page the bar sits under the video (never over its subtitles); in full screen it floats and hides.
+  const shown = !full || !playing || !idle || drag;
+  const p = dur ? t / dur : 0;
+
+  return (
+    <div
+      ref={wrap}
+      tabIndex={0}
+      onKeyDown={onKey}
+      onMouseMove={wake}
+      onPointerDown={wake}
+      onMouseLeave={() => playing && setIdle(true)}
+      aria-label="FieldNote demo video player"
+      className={`group relative overflow-hidden bg-black outline-none ${full ? "flex flex-col justify-center" : "rounded-[24px]"} ${shown ? "" : "cursor-none"}`}
+    >
+      <video
+        ref={video}
+        src={src}
+        playsInline
+        preload="metadata"
+        onClick={toggle}
+        onPlay={() => {
+          setPlaying(true);
+          setStarted(true);
+          wake();
+        }}
+        onPause={() => setPlaying(false)}
+        onEnded={() => setPlaying(false)}
+        onTimeUpdate={(e) => !drag && setT(e.currentTarget.currentTime)}
+        onLoadedMetadata={(e) => setDur(e.currentTarget.duration)}
+        onDurationChange={(e) => setDur(e.currentTarget.duration)}
+        onProgress={(e) => {
+          const v = e.currentTarget;
+          if (v.buffered.length && v.duration) setBuffered(v.buffered.end(v.buffered.length - 1) / v.duration);
+        }}
+        onVolumeChange={(e) => setMuted(e.currentTarget.muted)}
+        className={`block w-full bg-black ${full ? "h-full object-contain" : "aspect-video"}`}
+      />
+
+      {/* Big play button before it starts, and whenever it's paused */}
+      {!playing && (
+        <button
+          type="button"
+          onClick={toggle}
+          aria-label={started ? "Play" : "Play the demo"}
+          className={`absolute inset-x-0 top-0 grid place-items-center bg-black/20 transition hover:bg-black/10 ${full ? "bottom-0" : "bottom-[52px]"}`}
+        >
+          <span className="grid h-20 w-20 place-items-center rounded-full bg-white/95 text-ink shadow-[0_18px_40px_-12px_rgba(0,0,0,0.6)] transition group-hover:scale-105">
+            <PlayIcon className="ml-1 h-8 w-8" />
+          </span>
+        </button>
+      )}
+
+      {/* The bar */}
+      <div
+        className={
+          full
+            ? `absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent px-4 pb-4 pt-12 transition-opacity duration-300 ${shown ? "opacity-100" : "opacity-0"}`
+            : "bg-ink px-2 py-1.5 md:px-3"
+        }
+      >
+        <div className="flex items-center gap-1 md:gap-2">
+          <button type="button" onClick={toggle} aria-label={playing ? "Pause" : "Play"} className={btn}>
+            {playing ? <PauseIcon /> : <PlayIcon />}
+          </button>
+
+          <span className="w-11 shrink-0 text-right text-[13px] font-medium tabular-nums text-white">{fmt(t)}</span>
+
+          <div
+            ref={track}
+            role="slider"
+            tabIndex={0}
+            aria-label="Seek"
+            aria-valuemin={0}
+            aria-valuemax={Math.round(dur)}
+            aria-valuenow={Math.round(t)}
+            aria-valuetext={`${fmt(t)} of ${fmt(dur)}`}
+            onPointerDown={(e) => {
+              e.currentTarget.setPointerCapture(e.pointerId);
+              setDrag(true);
+              const s = pctAt(e.clientX) * dur;
+              setT(s);
+              seekTo(s);
+            }}
+            onPointerMove={(e) => {
+              setHover(pctAt(e.clientX));
+              if (drag) {
+                const s = pctAt(e.clientX) * dur;
+                setT(s);
+                seekTo(s);
+              }
+            }}
+            onPointerUp={() => setDrag(false)}
+            onPointerCancel={() => setDrag(false)}
+            onPointerLeave={() => setHover(null)}
+            className="group/track relative mx-2 flex h-8 flex-1 cursor-pointer touch-none items-center"
+          >
+            <div className="relative h-[5px] w-full overflow-hidden rounded-full bg-white/25 transition-[height] group-hover/track:h-[7px]">
+              <div className="absolute inset-y-0 left-0 bg-white/35" style={{ width: `${buffered * 100}%` }} />
+              <div className="absolute inset-y-0 left-0 bg-signal-soft" style={{ width: `${p * 100}%` }} />
+            </div>
+            <span
+              className={`absolute top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white shadow-md transition-transform ${drag ? "scale-110" : "scale-0 group-hover/track:scale-100"}`}
+              style={{ left: `${p * 100}%` }}
+            />
+            {hover !== null && dur > 0 && (
+              <span
+                className="pointer-events-none absolute -top-7 -translate-x-1/2 rounded-md bg-black/80 px-1.5 py-0.5 text-[12px] font-medium tabular-nums text-white"
+                style={{ left: `${hover * 100}%` }}
+              >
+                {fmt(hover * dur)}
+              </span>
+            )}
+          </div>
+
+          <span className="w-11 shrink-0 text-[13px] font-medium tabular-nums text-white/75">{fmt(dur)}</span>
+
+          <button type="button" onClick={toggleMute} aria-label={muted ? "Unmute" : "Mute"} className={btn}>
+            <SoundIcon muted={muted} />
+          </button>
+          <button type="button" onClick={toggleFull} aria-label={full ? "Exit full screen" : "Full screen"} className={btn}>
+            <FullIcon on={full} />
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** A bouncing pill that asks to scroll, until the visitor reaches the story. */
+export function ScrollPill() {
+  const [show, setShow] = useState(false);
+  useEffect(() => {
+    const story = document.getElementById("story");
+    const check = () => {
+      const top = story ? story.getBoundingClientRect().top + window.scrollY : 600;
+      const player = document.querySelector("video")?.parentElement?.getBoundingClientRect();
+      const overPlayer = !!player && player.top < window.innerHeight - 20 && player.bottom > window.innerHeight - 90;
+      const playing = !!document.querySelector("video") && !document.querySelector("video")!.paused;
+      setShow(window.scrollY < top + window.innerHeight * 0.25 && !overPlayer && !playing);
+    };
+    check();
+    window.addEventListener("scroll", check, { passive: true });
+    window.addEventListener("resize", check);
+    const v = document.querySelector("video");
+    v?.addEventListener("play", check);
+    v?.addEventListener("pause", check);
+    return () => {
+      v?.removeEventListener("play", check);
+      v?.removeEventListener("pause", check);
+      window.removeEventListener("scroll", check);
+      window.removeEventListener("resize", check);
+    };
+  }, []);
+  const go = () => {
+    const story = document.getElementById("story");
+    if (!story) return;
+    const top = story.getBoundingClientRect().top + window.scrollY;
+    // Past the video: into the story, far enough that the morph starts.
+    window.scrollTo({ top: window.scrollY + 40 < top ? top : top + window.innerHeight * 0.9, behavior: "smooth" });
+  };
+  return (
+    <button
+      type="button"
+      onClick={go}
+      aria-label="Scroll to see how FieldNote works"
+      className={`fixed bottom-6 left-1/2 z-40 hidden -translate-x-1/2 whitespace-nowrap md:block transition-all duration-500 ${show ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-6 opacity-0"}`}
+    >
+      <span className="fn-bounce flex items-center gap-2 rounded-full bg-ink px-5 py-3 text-[14px] font-semibold text-white shadow-[0_16px_36px_-12px_rgba(15,15,23,0.55)]">
+        Scroll to see how it works
+        <svg aria-hidden viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M12 5v14M6 13l6 6 6-6" />
+        </svg>
+      </span>
+    </button>
+  );
+}

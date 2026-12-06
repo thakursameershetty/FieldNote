@@ -272,11 +272,10 @@ export function ScrollStory() {
 
   const headAOp = useTransform(p, T.headAOut as unknown as number[], [1, 0]);
   const headAY = useTransform(p, T.headAOut as unknown as number[], [0, -40]);
-  const hintOp = useTransform(p, [0, 0.04], [1, 0]);
   const dotsOp = useTransform(p, T.dots as unknown as number[], [0, 1]);
 
   return (
-    <section ref={section} aria-label="The problem, and how FieldNote solves it with Gemini" className="relative mt-10 h-[520vh]">
+    <section ref={section} aria-label="The problem, and how FieldNote solves it with Gemini" className="relative h-[520vh]">
       <div ref={frame} className="sticky top-0 flex h-dvh items-center justify-center overflow-hidden">
         <div className="relative shrink-0" style={{ width: SW, height: SH, transform: `scale(${k})` }}>
           {/* Heading A: the problem */}
@@ -375,9 +374,6 @@ export function ScrollStory() {
           <Fade p={p} at={T.done} rise={10} className="absolute inset-x-0 top-[718px] text-center text-[17px] font-semibold text-done">
             ✓ Every task done, in one conversation. Nobody typed, nobody wrote a bill.
           </Fade>
-          <motion.p style={{ opacity: hintOp }} className="absolute inset-x-0 top-[742px] text-center text-[13px] font-semibold text-muted">
-            Scroll ↓
-          </motion.p>
         </div>
       </div>
     </section>

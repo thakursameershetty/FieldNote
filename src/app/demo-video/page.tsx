@@ -3,6 +3,7 @@ import path from "node:path";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ScrollStory } from "./ScrollStory";
+import { ScrollPill, VideoPlayer } from "./VideoPlayer";
 import { Problem, Workflow } from "./Story";
 
 export const dynamic = "force-dynamic";
@@ -53,11 +54,11 @@ export default function DemoVideo() {
         themselves, and the supervisor hears it in their own language.
       </p>
 
-      <div className="mt-7 overflow-hidden rounded-[24px] bg-ink shadow-[0_30px_60px_-30px_rgba(15,15,23,0.6)]">
+      <div className="mt-7 rounded-[24px] shadow-[0_30px_60px_-30px_rgba(15,15,23,0.6)]">
         {ready ? (
-          <video src={`/${FILE}`} controls playsInline preload="metadata" className="aspect-video w-full bg-black" />
+          <VideoPlayer src={`/${FILE}`} />
         ) : (
-          <div className="grid aspect-video w-full place-items-center px-6 text-center text-white/80">
+          <div className="grid aspect-video w-full place-items-center rounded-[24px] bg-ink px-6 text-center text-white/80">
             <div>
               <p className="text-[20px] font-semibold text-white">The demo video is being uploaded</p>
               <p className="mt-2 text-[15px]">Meanwhile, try the live app below.</p>
@@ -65,13 +66,16 @@ export default function DemoVideo() {
           </div>
         )}
       </div>
+      <ScrollPill />
 
+      <div id="story" className="scroll-mt-0">
       <div className="hidden md:block">
         <ScrollStory />
       </div>
       <div className="md:hidden">
         <Problem />
         <Workflow />
+      </div>
       </div>
 
       <section className="mt-14" aria-labelledby="models">
