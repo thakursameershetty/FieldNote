@@ -5,7 +5,8 @@ import { addTechnician } from "@/lib/dispatch";
 import { checkPin, errorResponse, json } from "@/lib/http";
 import { getStore } from "@/lib/store";
 import { LANG_CODES } from "@/lib/team-lang";
-import type { Approval, Customer, Job, Technician, Toolbox } from "@/lib/types";
+import type { Approval, Customer, Technician, Toolbox } from "@/lib/types";
+import { listJobs } from "@/lib/jobs-list";
 
 const ORDER: Record<string, number> = { awaiting_approval: 0, in_progress: 1, assigned: 2, ready_to_close: 3, closed: 4 };
 
@@ -16,7 +17,7 @@ export async function GET(req: NextRequest) {
     const store = await getStore();
     const [techs, jobs, toolboxes, customers, approvals] = await Promise.all([
       store.list<Technician>("technicians"),
-      store.list<Job>("jobs"),
+      listJobs(store),
       store.list<Toolbox>("toolboxes"),
       store.list<Customer>("customers"),
       store.list<Approval>("approvals"),

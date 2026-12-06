@@ -38,6 +38,7 @@ export async function POST(req: NextRequest) {
 
     const job = await store.get<Job>("jobs", jobId);
     if (!job) throw new ToolError("Job not found");
+    if (job.kind === "help") throw new ToolError("Voice notes are for jobs. This is a help session.");
     const apiKey = process.env.GEMINI_API_KEY;
     if (!apiKey) throw new ToolError("GEMINI_API_KEY is not set on the server");
 

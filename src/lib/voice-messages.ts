@@ -10,6 +10,7 @@ import { LANGUAGES } from "./languages";
 import { langName, mainLanguage, supervisorLanguage, supervisorProfile } from "./team-lang";
 import type { Approval, Job, JobNote, Technician, VoiceMessage } from "./types";
 import { inr, logLine, newId, nowIso } from "./util";
+import { listJobs } from "./jobs-list";
 
 /** Jobs that are still open: where notes from a team-wide message belong. */
 const OPEN = new Set(["assigned", "in_progress", "awaiting_approval"]);
@@ -181,7 +182,7 @@ export async function createVoiceMessage(m: NewMessage): Promise<VoiceMessage> {
   // Notes go onto the job (or every open job of the team) so the agent knows them.
   const targets = job
     ? [job]
-    : (await store.list<Job>("jobs")).filter((j) => OPEN.has(j.status) && (broadcast ? audience.some((t) => onJob(j, t.id)) : onJob(j, m.technicianId)));
+    : (await listJobs(store)).filter((j) => OPEN.has(j.status) && (broadcast ? audience.some((t) => onJob(j, t.id)) : onJob(j, m.technicianId)));
   for (const t of targets) {
     const fresh = await store.get<Job>("jobs", t.id);
     if (!fresh) continue;
@@ -210,7 +211,7 @@ export async function messagesFor(technicianId: string) {
   const store = await getStore();
   const [all, jobs, tech] = await Promise.all([
     store.list<VoiceMessage>("messages"),
-    store.list<Job>("jobs"),
+    listJobs(store),
     store.get<Technician>("technicians", technicianId),
   ]);
   const mine = new Set(jobs.filter((j) => onJob(j, technicianId)).map((j) => j.id));

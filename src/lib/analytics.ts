@@ -2,6 +2,7 @@ import { loadSettings } from "./closeout";
 import { jobCost, valueSide } from "./economics";
 import { getStore } from "./store";
 import type { Approval, ApprovalType, Invoice, Job, Technician } from "./types";
+import { listJobs } from "./jobs-list";
 
 export const APPROVAL_LABEL: Record<ApprovalType, string> = {
   discount: "Discount",
@@ -40,7 +41,7 @@ export async function analytics(now = new Date(), location = "all") {
   const store = await getStore();
   const [allTechs, allJobs, allInvoices, allApprovals, settings] = await Promise.all([
     store.list<Technician>("technicians"),
-    store.list<Job>("jobs"),
+    listJobs(store),
     store.list<Invoice>("invoices"),
     store.list<Approval>("approvals"),
     loadSettings(store),

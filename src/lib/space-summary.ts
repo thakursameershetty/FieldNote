@@ -6,6 +6,7 @@ import { getStore } from "./store";
 import { langName, supervisorLanguage } from "./team-lang";
 import type { Approval, Job, Technician, VoiceMessage } from "./types";
 import { inr, logLine } from "./util";
+import { listJobs } from "./jobs-list";
 
 const TYPE: Record<Approval["type"], string> = {
   discount: "discount",
@@ -31,7 +32,7 @@ export async function spaceSummary(location = "all") {
   const store = await getStore();
   const [allTechs, allJobs, allMessages, allApprovals, lang] = await Promise.all([
     store.list<Technician>("technicians"),
-    store.list<Job>("jobs"),
+    listJobs(store),
     store.list<VoiceMessage>("messages"),
     store.list<Approval>("approvals"),
     supervisorLanguage(store),

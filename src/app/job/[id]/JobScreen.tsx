@@ -134,6 +134,8 @@ export function JobScreen({ id }: { id: string }) {
   }, [s.status]);
 
   const job = view?.job;
+  // Camera help that isn't one of their jobs: no customer, no bill.
+  const help = job?.kind === "help";
   const committed =
     job?.status === "ready_to_close" || job?.status === "closed";
   const offline = !conn.online;
@@ -525,8 +527,12 @@ export function JobScreen({ id }: { id: string }) {
   const [lang, setLang] = useTranslatePref();
   const [langOpen, setLangOpen] = useState(false);
   const greeting = offline
-    ? "No signal here. Record a voice note and I'll fill the job in when you're back online."
-    : `Hi ${me?.name ?? view?.technician?.name ?? "there"}, what did you fix on this job?`;
+    ? help
+      ? "No signal here. Camera help needs signal."
+      : "No signal here. Record a voice note and I'll fill the job in when you're back online."
+    : help
+      ? `Hi ${me?.name ?? view?.technician?.name ?? "there"}, what do you need help with? Show me on camera.`
+      : `Hi ${me?.name ?? view?.technician?.name ?? "there"}, what did you fix on this job?`;
   const toTranslate = [
     greeting,
     ...lines
@@ -762,7 +768,7 @@ export function JobScreen({ id }: { id: string }) {
           >
             <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-gradient-to-b from-[#4A82FF] to-signal text-white">
               <Icon
-                icon={applianceIcon(job.appliance.type)}
+                icon={applianceIcon(help ? "help" : job.appliance.type)}
                 size={13}
                 play={liveActive || undefined}
               />
@@ -770,7 +776,7 @@ export function JobScreen({ id }: { id: string }) {
             <span className="truncate font-semibold">
               {job.appliance.label}
             </span>
-            <span className="shrink-0 text-white/50">· #{job.number}</span>
+            {!help && <span className="shrink-0 text-white/50">· #{job.number}</span>}
             {view.customer && (
               <span className="truncate text-white/50">
                 · {view.customer.name}
@@ -792,7 +798,7 @@ export function JobScreen({ id }: { id: string }) {
           >
             <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-gradient-to-b from-[#4A82FF] to-signal text-white shadow-[0_8px_18px_-10px_rgba(51,112,247,0.9)]">
               <Icon
-                icon={applianceIcon(job.appliance.type)}
+                icon={applianceIcon(help ? "help" : job.appliance.type)}
                 size={20}
                 play={liveActive || undefined}
               />
@@ -809,14 +815,14 @@ export function JobScreen({ id }: { id: string }) {
                 ) : null}
               </span>
               <span className="mt-0.5 block truncate text-[12px] text-white/50">
-                Job #{job.number}
+                {help ? "Not a job · any appliance · FieldNote guides you" : `Job #${job.number}`}
                 {crewMates.length > 0 && (
                   <span className="font-semibold text-[#8AB4FF]">
                     {" "}
                     · with {crewMates.map((t) => t.name).join(" & ")}
                   </span>
                 )}
-                {` · ${job.area}`}
+                {help ? "" : ` · ${job.area}`}
                 {view.customer ? ` · ${view.customer.name}` : ""}
                 {job.complaint ? ` · ${job.complaint}` : ""}
               </span>
@@ -1315,7 +1321,7 @@ export function JobScreen({ id }: { id: string }) {
       <MoreSheet
         open={moreOpen}
         onClose={() => setMoreOpen(false)}
-        job={`Job #${job.number} · ${job.appliance.label} · ${job.area}`}
+        job={help ? "Camera help · not a job" : `Job #${job.number} · ${job.appliance.label} · ${job.area}`}
         customer={
           view.customer
             ? `${view.customer.name}${view.customer.isRepeat ? " · repeat customer" : ""}`

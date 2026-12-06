@@ -18,11 +18,29 @@ import { StatusChip } from "@/components/ui";
 import { Switch } from "@/components/controls";
 import { RadioDot, Sheet, SheetButton, SheetLabel, SheetLink } from "@/components/Sheet";
 import { useTechId } from "@/hooks/useTechId";
+import { haptic } from "@/lib/haptics";
 import { OfflineBanner, QueueSheet, useQueue } from "@/components/Queue";
 import { usePoll } from "@/hooks/usePoll";
 import { setOfflineMode, useConnectivity } from "@/lib/offline/connectivity";
 import type { TodayView } from "@/lib/queries";
 import { langName } from "@/lib/team-lang";
+
+function CameraSvg({ size = 26 }: { size?: number }) {
+  return (
+    <svg aria-hidden width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z" />
+      <circle cx="12" cy="13" r="3" />
+    </svg>
+  );
+}
+
+/** "Today 7:40 pm", "Yesterday", "4 Dec". */
+function when(at: string) {
+  const d = new Date(at);
+  const days = Math.floor((new Date().setHours(0, 0, 0, 0) - new Date(at).setHours(0, 0, 0, 0)) / 86_400_000);
+  const time = d.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" });
+  return days <= 0 ? `Today ${time}` : days === 1 ? `Yesterday ${time}` : d.toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+}
 
 function greeting() {
   const h = new Date().getHours();
@@ -50,10 +68,21 @@ export default function Today() {
   const helpable = jobs
     .filter((j) => j.status !== "closed" && j.status !== "ready_to_close")
     .sort((a, b) => Number(b.status === "in_progress" || b.status === "awaiting_approval") - Number(a.status === "in_progress" || a.status === "awaiting_approval"));
-  const onIt = helpable.filter((j) => j.status === "in_progress" || j.status === "awaiting_approval");
+  const [starting, setStarting] = useState(false);
+  // Help that isn't one of their jobs: a help session of its own, kept in their help history.
+  const startGeneral = async () => {
+    if (!data || starting) return;
+    setStarting(true);
+    const j = await fetch("/api/help", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ technicianId: data.technician.id }) })
+      .then((r) => r.json())
+      .catch(() => ({ ok: false }));
+    setStarting(false);
+    if (j.ok) router.push(`/job/${j.id}?help=1`);
+    else haptic("error");
+  };
   const getHelp = () => {
-    // Already on one job: straight into it. Otherwise ask which.
-    if (onIt.length === 1 || helpable.length === 1) router.push(`/job/${(onIt[0] ?? helpable[0]).id}?help=1`);
+    // No jobs open: nothing to pick, straight into help. Otherwise ask: one of the jobs, or something else.
+    if (!helpable.length) void startGeneral();
     else setHelpOpen(true);
   };
   const today = new Date().toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" });
@@ -113,11 +142,11 @@ export default function Today() {
       </div>
 
       {/* Stuck on a repair: show FieldNote on camera, it talks you through it and fills the job in. */}
-      {helpable.length > 0 && (
+      {data && (
         <button
           type="button"
           onClick={getHelp}
-          disabled={!conn.online}
+          disabled={!conn.online || starting}
           className="mt-2 flex items-center gap-4 rounded-[26px] bg-gradient-to-br from-[#1B2440] via-[#1E2F66] to-[#2F5BE0] p-4 text-left text-white shadow-[0_18px_36px_-18px_rgba(51,112,247,0.8)] transition active:scale-[0.99] disabled:opacity-60"
         >
           <span className="grid h-14 w-14 shrink-0 place-items-center rounded-[20px] bg-white/15">
@@ -130,7 +159,9 @@ export default function Today() {
             <span className="block text-[17px] font-semibold tracking-[-0.02em]">Get help on camera</span>
             <span className="mt-0.5 block text-[13px] leading-snug text-white/70">
               {conn.online
-                ? "Show FieldNote the problem. It talks you through the fix and fills the job in as you go."
+                ? starting
+                  ? "Opening the camera…"
+                  : "On a job or anything else: show FieldNote the problem and it talks you through the fix."
                 : "Needs signal. Record a voice note on the job instead."}
             </span>
           </span>
@@ -188,8 +219,42 @@ export default function Today() {
         })}
       </section>
 
+      {/* Help sessions that weren't for a job: kept like chats, open one to read it or carry on. */}
+      {(data?.help.length ?? 0) > 0 && (
+        <section className="mt-6">
+          <h2 className="mb-2 px-1 text-[13px] font-semibold text-muted">Help sessions</h2>
+          <GlassCard className="divide-y divide-ink/[0.05] px-2">
+            {data!.help.map((h) => (
+              <Link key={h.id} href={`/job/${h.id}`} className="flex items-center gap-3 rounded-2xl px-2 py-3 transition active:scale-[0.99]">
+                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-pastel text-signal">
+                  <CameraSvg size={18} />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[15px] font-semibold">{h.title}</span>
+                  <span className="block text-[12px] text-muted">
+                    {when(h.at)}
+                    {h.findings ? ` · ${h.findings} thing${h.findings > 1 ? "s" : ""} noted` : ""}
+                  </span>
+                </span>
+              </Link>
+            ))}
+          </GlassCard>
+        </section>
+      )}
+
       {data?.backend === "memory" && <p className="mt-6 text-center text-xs text-muted">Demo data · resets on server restart</p>}
-      <Sheet open={helpOpen} onClose={() => setHelpOpen(false)} title="Which job?" subtitle="FieldNote opens the camera on it and helps you fix it">
+      <Sheet open={helpOpen} onClose={() => setHelpOpen(false)} title="Help with what?" subtitle="FieldNote opens the camera and talks you through it">
+        <SheetButton
+          icon={<CameraSvg size={18} />}
+          iconClass="bg-ink text-white"
+          title={starting ? "Opening…" : "Something else"}
+          sub="Not one of my jobs · any appliance"
+          onClick={() => {
+            setHelpOpen(false);
+            void startGeneral();
+          }}
+        />
+        <p className="mt-2 px-1 text-[12px] font-semibold text-muted">My jobs</p>
         {helpable.map((j) => (
           <SheetLink
             key={j.id}

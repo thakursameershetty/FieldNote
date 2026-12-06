@@ -134,6 +134,8 @@ export interface Job {
   findings?: JobFinding[];
   metrics?: JobMetrics;
   source?: "live" | "offline_note";
+  /** "help": a camera-help session not tied to a job (no customer, no bill). Hidden from job lists. */
+  kind?: "help";
   createdAt: string;
   startedAt?: string;
   committedAt?: string;

@@ -6,6 +6,7 @@ import { getStore } from "./store";
 import { crewOf, onJob } from "./crew";
 import type { ApplianceType, CatalogueItem, Customer, Job, Technician, Toolbox } from "./types";
 import { logLine, newId, nowIso } from "./util";
+import { listJobs } from "./jobs-list";
 
 const OPEN = new Set(["assigned", "in_progress", "awaiting_approval"]);
 
@@ -37,7 +38,7 @@ function cleanCrew(lead: string, crew: string[] | undefined, techs: Technician[]
 export async function dispatchBoard() {
   const store = await getStore();
   const [jobs, techs, customers] = await Promise.all([
-    store.list<Job>("jobs"),
+    listJobs(store),
     store.list<Technician>("technicians"),
     store.list<Customer>("customers"),
   ]);
@@ -87,7 +88,7 @@ export async function createJob(input: NewJob) {
     await store.set("customers", customer.id, customer as never);
   }
 
-  const jobs = await store.list<Job>("jobs");
+  const jobs = await listJobs(store);
   const number = Math.max(2000, ...jobs.map((j) => j.number)) + 1;
   const at = nowIso();
   const job: Job = {
@@ -299,7 +300,7 @@ export interface SpokenJob {
  */
 export async function parseSpokenJobs(audio: Buffer, mime: string) {
   const store = await getStore();
-  const [techs, jobs] = await Promise.all([store.list<Technician>("technicians"), store.list<Job>("jobs")]);
+  const [techs, jobs] = await Promise.all([store.list<Technician>("technicians"), listJobs(store)]);
   const res = await generateWithFallback([noteModel(), fastModel()], {
     contents: [
       {

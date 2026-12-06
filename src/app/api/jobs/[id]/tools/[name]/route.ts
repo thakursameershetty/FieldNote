@@ -5,6 +5,11 @@ import { askSupervisor } from "@/lib/ask-supervisor";
 import { logFinding } from "@/lib/findings";
 import { AskSupervisor, CommitCloseOut, LogFinding, ProposeCloseOut, RequestApproval, SendInvoice } from "@/lib/schemas";
 import { logLine } from "@/lib/util";
+import { isHelp } from "@/lib/jobs-list";
+import { getStore } from "@/lib/store";
+import type { Job } from "@/lib/types";
+
+const BILLING = new Set(["propose_close_out", "commit_close_out", "request_approval", "send_invoice"]);
 
 /** One endpoint per Live tool. The phone forwards each toolCall here. */
 export async function POST(req: NextRequest, ctx: RouteContext<"/api/jobs/[id]/tools/[name]">) {
@@ -13,6 +18,10 @@ export async function POST(req: NextRequest, ctx: RouteContext<"/api/jobs/[id]/t
   let body: Record<string, unknown> = {};
   try {
     body = await req.json();
+    if (BILLING.has(name)) {
+      const job = await (await getStore()).get<Job>("jobs", id);
+      if (job && isHelp(job)) throw new ToolError("This is a help session, not a job: there is nothing to bill. If they want to bill it, the supervisor adds it as a job.");
+    }
     let result: unknown;
     switch (name) {
       case "propose_close_out": {

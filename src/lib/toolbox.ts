@@ -1,7 +1,8 @@
 import { onJob } from "./crew";
 import { getStore } from "./store";
 import { ensureStores } from "./toolbox-admin";
-import type { CatalogueItem, Customer, Job, StockLedgerRow, Technician, Toolbox } from "./types";
+import type { CatalogueItem, Customer, StockLedgerRow, Technician, Toolbox } from "./types";
+import { listJobs } from "./jobs-list";
 
 /** Low enough to restock soon. */
 export const LOW_AT = 1;
@@ -61,7 +62,7 @@ export async function toolboxView(id: string) {
     store.list<CatalogueItem>("catalogue"),
     store.list<StockLedgerRow>("stockLedger"),
     store.list<Technician>("technicians"),
-    store.list<Job>("jobs"),
+    listJobs(store),
     store.list<Customer>("customers"),
   ]);
   if (!toolbox) return null;

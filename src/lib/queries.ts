@@ -1,9 +1,11 @@
+import { helpHistory } from "./help";
 import { supervisorProfile } from "./team-lang";
 import { loadSettings } from "./closeout";
 import { crewOf, onJob } from "./crew";
 import { jobCost } from "./economics";
 import { getStore } from "./store";
 import type { Approval, CatalogueItem, Customer, Invoice, Job, Technician, Toolbox } from "./types";
+import { listJobs } from "./jobs-list";
 
 const statusOrder: Record<string, number> = {
   in_progress: 0,
@@ -21,7 +23,7 @@ export async function todayView(technicianId = "ravi") {
   technicianId = tech.id;
   const [toolbox, jobs, customers, settings, team] = await Promise.all([
     store.get<Toolbox>("toolboxes", tech.toolboxId),
-    store.list<Job>("jobs"),
+    listJobs(store),
     store.list<Customer>("customers"),
     loadSettings(store),
     store.list<Technician>("technicians"),
@@ -31,6 +33,7 @@ export async function todayView(technicianId = "ravi") {
   return {
     technician: tech,
     supervisor: await supervisorProfile(store).then((p) => ({ name: p.name, phone: p.phone })),
+    help: await helpHistory(technicianId),
     team: team.map((t) => ({ id: t.id, name: t.name })).sort((a, b) => a.name.localeCompare(b.name)),
     toolbox,
     business: settings.business,

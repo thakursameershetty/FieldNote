@@ -2,12 +2,12 @@ import { loadSettings } from "@/lib/closeout";
 import { jobCost, valueSide } from "@/lib/economics";
 import { errorResponse, json } from "@/lib/http";
 import { getStore } from "@/lib/store";
-import type { Job } from "@/lib/types";
+import { listJobs } from "@/lib/jobs-list";
 
 export async function GET() {
   try {
     const store = await getStore();
-    const [jobs, settings] = await Promise.all([store.list<Job>("jobs"), loadSettings(store)]);
+    const [jobs, settings] = await Promise.all([listJobs(store), loadSettings(store)]);
     const rows = jobs
       .filter((j) => j.metrics)
       .map((j) => {
