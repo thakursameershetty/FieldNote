@@ -56,6 +56,8 @@ const APPLIANCES: [ApplianceType, string][] = [
   ["washing_machine", "Washer"],
 ];
 
+type Filter = "all" | "needs" | "on" | "waiting";
+
 type Form = {
   customerName: string;
   area: string;
@@ -96,6 +98,7 @@ export default function Jobs() {
   const [showDone, setShowDone] = useState(false);
   const [review, setReview] = useState<{ transcript: string; drafts: Draft[] } | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [filter, setFilter] = useState<Filter>("all");
 
   const { location } = useLocations();
   const everyone = data?.technicians ?? [];
@@ -141,6 +144,27 @@ export default function Jobs() {
     setMoving(null);
     await reload();
   };
+
+  // Quick filters: what needs you, what's moving, what hasn't started.
+  const FILTERS: { id: Filter; label: string; match: (j: BoardJob) => boolean }[] = [
+    { id: "all", label: "All open", match: () => true },
+    { id: "needs", label: "Needs you", match: (j) => j.status === "awaiting_approval" },
+    { id: "on", label: "On it", match: (j) => j.status === "in_progress" || j.status === "ready_to_close" },
+    { id: "waiting", label: "Not started", match: (j) => j.status === "assigned" },
+  ];
+  const shown = open.filter(FILTERS.find((f) => f.id === filter)!.match);
+  // Technicians with something to show first, busiest first; free people at the end.
+  const groups = techs
+    .map((t) => ({
+      t,
+      jobs: shown
+        .filter((j) => j.technicianId === t.id || j.crew?.includes(t.id))
+        .sort((a, b) => ORDER[a.status] - ORDER[b.status] || a.number - b.number),
+      open: open.filter((j) => j.technicianId === t.id || j.crew?.includes(t.id)).length,
+    }))
+    .sort((a, b) => b.jobs.length - a.jobs.length || b.open - a.open || a.t.name.localeCompare(b.t.name));
+  const busy = groups.filter((g) => g.jobs.length);
+  const free = filter === "all" ? groups.filter((g) => !g.open) : [];
 
   return (
     <Page wide>
@@ -193,37 +217,77 @@ export default function Jobs() {
         )}
       </AnimatePresence>
 
-      {!data && <GlassCard className="mt-6 p-6 text-center text-sm text-muted">Loading jobs…</GlassCard>}
-
-      <div className="mt-2 grid gap-x-5 lg:grid-cols-3">
-        {techs.map((t) => {
-          // Same order the technician sees on Today: what needs them first, then oldest job first.
-          // Their own jobs, and the ones they're helping on.
-          const mine = open.filter((j) => j.technicianId === t.id || j.crew?.includes(t.id)).sort((a, b) => ORDER[a.status] - ORDER[b.status] || a.number - b.number);
+      {/* Filters */}
+      <div role="tablist" aria-label="Show" className="mt-6 flex gap-2 overflow-x-auto pb-1">
+        {FILTERS.map((f) => {
+          const count = open.filter(f.match).length;
+          const on = filter === f.id;
           return (
-            <section key={t.id} className="mt-6">
-              <h2 className="mb-2.5 flex items-center gap-2 px-1">
-                <Avatar id={t.id} name={t.name} size={28} />
-                <span className="text-[15px] font-semibold tracking-[-0.01em]">{t.name}</span>
-                <span className="text-[13px] text-muted">· {mine.length ? `${mine.length} open` : "free"}</span>
-              </h2>
-              <div className="flex flex-col gap-2.5">
-                {!mine.length && <p className="rounded-2xl border border-dashed border-ink/10 px-4 py-3 text-[13px] text-muted">No open jobs. Say one for {t.name}.</p>}
-                {mine.map((j) => (
-                  <JobRow
-                    key={j.id}
-                    j={j}
-                    crewNote={j.technicianId === t.id ? (j.crew?.length ? `with ${j.crew.map(nameOf).join(" & ")}` : undefined) : `helping ${nameOf(j.technicianId)}`}
-                    helping={j.technicianId !== t.id}
-                    onMove={() => setMoving(j)}
-                    moveLabel={j.status === "assigned" ? "Move" : "Crew"}
-                  />
-                ))}
-              </div>
-            </section>
+            <button
+              key={f.id}
+              type="button"
+              role="tab"
+              aria-selected={on}
+              data-haptic="select"
+              onClick={() => setFilter(f.id)}
+              className={cn(
+                "inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full px-4 text-[13px] font-semibold transition active:scale-[0.97]",
+                on ? "bg-ink text-white" : "border border-ink/10 bg-white text-ink/75 hover:text-ink",
+                f.id === "needs" && count > 0 && !on && "border-offline/30 text-offline",
+              )}
+            >
+              {f.label}
+              <span className={cn("tabular-nums", on ? "text-white/60" : "text-muted")}>{count}</span>
+            </button>
           );
         })}
       </div>
+
+      {!data && <GlassCard className="mt-4 p-6 text-center text-sm text-muted">Loading jobs…</GlassCard>}
+      {data && !busy.length && (
+        <GlassCard className="mt-4 p-6 text-center text-sm text-muted">
+          {filter === "all" ? "No open jobs. Say or type one above." : "Nothing here right now."}
+        </GlassCard>
+      )}
+
+      {/* One list, grouped by who's on it */}
+      <div className="mt-4 flex flex-col gap-4">
+        {busy.map(({ t, jobs: mine, open: count }) => (
+          <GlassCard key={t.id} className="overflow-hidden">
+            <div className="flex items-center gap-2.5 border-b border-ink/[0.06] px-4 py-3">
+              <Avatar id={t.id} name={t.name} size={30} />
+              <span className="text-[15px] font-semibold tracking-[-0.01em]">{t.name}</span>
+              <span className="text-[13px] text-muted">
+                {count} open{location === "all" && t.team ? ` · ${t.team}` : ""}
+              </span>
+            </div>
+            <div className="divide-y divide-ink/[0.05]">
+              {mine.map((j) => (
+                <JobRow
+                  key={j.id}
+                  j={j}
+                  crewNote={j.technicianId === t.id ? (j.crew?.length ? `with ${j.crew.map(nameOf).join(" & ")}` : undefined) : `helping ${nameOf(j.technicianId)}`}
+                  helping={j.technicianId !== t.id}
+                  onMove={() => setMoving(j)}
+                  moveLabel={j.status === "assigned" ? "Move" : "Crew"}
+                />
+              ))}
+            </div>
+          </GlassCard>
+        ))}
+      </div>
+
+      {free.length > 0 && (
+        <p className="mt-4 flex flex-wrap items-center gap-2 px-1 text-[13px] text-muted">
+          <span className="font-semibold">Free now:</span>
+          {free.map(({ t }) => (
+            <span key={t.id} className="inline-flex items-center gap-1.5 rounded-full bg-white px-2 py-1 pr-3 font-semibold text-ink/80">
+              <Avatar id={t.id} name={t.name} size={20} />
+              {t.name}
+            </span>
+          ))}
+        </p>
+      )}
 
       {!!done.length && (
         <section className="mt-8">
@@ -231,11 +295,11 @@ export default function Jobs() {
             {showDone ? "Hide" : "Show"} {done.length} done
           </button>
           {showDone && (
-            <div className="mt-1 grid gap-2.5 lg:grid-cols-2">
+            <GlassCard className="mt-1 divide-y divide-ink/[0.05] overflow-hidden">
               {done.map((j) => (
                 <JobRow key={j.id} j={j} who={[j.technicianId, ...(j.crew ?? [])].map(nameOf).join(" & ")} />
               ))}
-            </div>
+            </GlassCard>
           )}
         </section>
       )}
@@ -269,6 +333,11 @@ export default function Jobs() {
   );
 }
 
+/**
+ * One job as a row: what's wrong and for whom on the left, the appliance and place in the
+ * middle (desktop), where it stands and who can move it on the right. Nothing truncated on
+ * desktop; on a phone the middle folds under the customer.
+ */
 function JobRow({
   j,
   onMove,
@@ -288,17 +357,18 @@ function JobRow({
   const [text, cls] = STATUS[j.status];
   const brand = [j.appliance.brand, j.appliance.label].filter(Boolean).join(" ");
   return (
-    <GlassCard className={cn("flex items-center gap-3 px-4 py-3.5", helping && "opacity-80")}>
+    <div className={cn("flex items-center gap-3 px-4 py-3 transition hover:bg-mist/50 md:grid md:grid-cols-[2.5rem_minmax(0,1.5fr)_minmax(0,1fr)_7.5rem_5rem] md:gap-4", helping && "opacity-75")}>
       <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-pastel text-signal">
         <Icon icon={applianceIcon(j.appliance.type)} size={19} />
       </span>
       <div className="min-w-0 flex-1">
-        <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+        <p className="flex flex-wrap items-baseline gap-x-2">
           <span className="font-semibold tracking-[-0.01em]">{j.customer?.name ?? "Customer"}</span>
-          <span className={cn("rounded-full px-2 py-0.5 text-[11px] font-semibold", cls)}>{text}</span>
           {j.customer?.isRepeat && <span className="text-[11px] font-semibold text-muted">Repeat</span>}
         </p>
-        <p className="truncate text-[13px] text-muted">
+        {j.complaint && <p className="text-[13px] leading-snug text-ink/70">{j.complaint}</p>}
+        {/* phones: the appliance and place fold in here */}
+        <p className="text-[12px] text-muted md:hidden">
           #{j.number} · {brand} · {j.area}
           {who ? ` · ${who}` : ""}
         </p>
@@ -308,14 +378,30 @@ function JobRow({
             {crewNote}
           </p>
         )}
-        {j.complaint && <p className="mt-0.5 line-clamp-2 text-[13px] leading-snug text-ink/75">{j.complaint}</p>}
       </div>
-      {onMove && (
-        <button type="button" onClick={onMove} className="min-h-10 shrink-0 rounded-full border border-ink/10 bg-white px-3.5 text-[13px] font-semibold text-ink transition active:scale-[0.97]">
-          {moveLabel}
-        </button>
-      )}
-    </GlassCard>
+      <div className="hidden min-w-0 md:block">
+        <p className="text-[14px] font-medium">{brand}</p>
+        <p className="text-[12px] text-muted">
+          #{j.number} · {j.area}
+          {who ? ` · ${who}` : ""}
+        </p>
+      </div>
+      <span className={cn("hidden w-fit rounded-full px-2.5 py-1 text-[12px] font-semibold md:inline-block", cls)}>{text}</span>
+      <div className="flex shrink-0 flex-col items-end gap-1.5 md:items-stretch">
+        <span className={cn("rounded-full px-2 py-0.5 text-[11px] font-semibold md:hidden", cls)}>{text}</span>
+        {onMove ? (
+          <button
+            type="button"
+            onClick={onMove}
+            className="min-h-9 rounded-full border border-ink/10 bg-white px-3.5 text-[13px] font-semibold text-ink transition hover:border-ink/20 active:scale-[0.97]"
+          >
+            {moveLabel}
+          </button>
+        ) : (
+          <span className="hidden md:block" />
+        )}
+      </div>
+    </div>
   );
 }
 

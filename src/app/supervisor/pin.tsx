@@ -41,13 +41,13 @@ export function PinGate({ children }: { children: React.ReactNode }) {
   if (pin === null) return null;
   if (!pin)
     return (
-      <main className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center gap-4 px-6">
+      <main className="mx-auto flex min-h-dvh max-w-sm flex-col items-center justify-center gap-4 px-6 text-center">
         <p className="inline-flex items-center gap-2 text-[15px] font-semibold text-signal">
           <LogoMark size={22} /> FieldNote
         </p>
         <h1 className="-mt-2 text-[34px] font-semibold tracking-[-0.045em]">Supervisor</h1>
         <p className="text-sm text-muted">Enter the 4-digit PIN from the README.</p>
-        <div className="mt-2 flex justify-start">
+        <div className="mt-2 flex w-full justify-center">
           <OneTimeCode length={4} onComplete={tryPin} autoFocus label="Supervisor PIN" />
         </div>
         <p className="min-h-5 text-sm text-danger" role="status" aria-live="polite">
