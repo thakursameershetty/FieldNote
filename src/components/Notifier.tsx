@@ -21,6 +21,7 @@ const clip = (s: string, n = 120) => (s.length > n ? `${s.slice(0, n - 1).trimEn
 const person = (name?: string) => (name && name !== "Team lead" ? name : "Supervisor");
 
 type TechApproval = Pick<Approval, "id" | "jobId" | "jobNumber" | "type" | "status" | "beforeInr" | "afterInr" | "decidedBy">;
+type TechJob = { id: string; number: number; appliance: string; area: string; complaint?: string; customer?: string; lead: boolean };
 type TechMessage = Pick<VoiceMessage, "id" | "fromName" | "jobId" | "jobNumber" | "english" | "transcript" | "translations" | "decision">;
 
 /**
@@ -33,10 +34,10 @@ export function TechnicianNotifier() {
   const [techId] = useTechId();
   // Not on the supervisor console or the customer's invoice page.
   const off = path.startsWith("/supervisor") || path.startsWith("/i/");
-  const { data } = usePoll<{ approvals: TechApproval[]; messages: TechMessage[] }>(off ? null : `/api/notifications?technicianId=${techId}`, 3000);
+  const { data } = usePoll<{ jobs: TechJob[]; approvals: TechApproval[]; messages: TechMessage[] }>(off ? null : `/api/notifications?technicianId=${techId}`, 3000);
   const { data: me } = usePoll<{ technician?: { languages?: string[] } }>(off ? null : `/api/jobs?tech=${techId}`, 0);
   const lang = me?.technician?.languages?.[0];
-  const seen = useRef<{ tech: string; status: Map<string, string>; msgs: Set<string> } | null>(null);
+  const seen = useRef<{ tech: string; status: Map<string, string>; msgs: Set<string>; jobs: Set<string> } | null>(null);
   const pathRef = useRef(path);
   useEffect(() => {
     pathRef.current = path;
@@ -46,10 +47,28 @@ export function TechnicianNotifier() {
     if (!data) return;
     // A new technician on this phone starts a fresh history.
     if (!seen.current || seen.current.tech !== techId) {
-      seen.current = { tech: techId, status: new Map(data.approvals.map((a) => [a.id, a.status])), msgs: new Set(data.messages.map((m) => m.id)) };
+      seen.current = {
+        tech: techId,
+        status: new Map(data.approvals.map((a) => [a.id, a.status])),
+        msgs: new Set(data.messages.map((m) => m.id)),
+        jobs: new Set(data.jobs.map((j) => j.id)),
+      };
       return;
     }
     const s = seen.current;
+    // A job the supervisor just gave them (or a crew they were just added to).
+    for (const j of data.jobs) {
+      if (s.jobs.has(j.id)) continue;
+      s.jobs.add(j.id);
+      notify({
+        title: j.lead ? `New job #${j.number} · ${j.appliance}` : `Added to job #${j.number} · ${j.appliance}`,
+        body: [j.customer, j.area, j.complaint].filter(Boolean).join(" · "),
+        tag: `job-${j.id}`,
+        url: `/job/${j.id}`,
+        sound: "request",
+        tone: "signal",
+      });
+    }
     for (const a of data.approvals) {
       const was = s.status.get(a.id);
       s.status.set(a.id, a.status);

@@ -2,7 +2,8 @@ import type { NextRequest } from "next/server";
 import { onJob } from "@/lib/crew";
 import { errorResponse, json } from "@/lib/http";
 import { getStore } from "@/lib/store";
-import type { Approval, Job } from "@/lib/types";
+import { listJobs } from "@/lib/jobs-list";
+import type { Approval, Customer, Job } from "@/lib/types";
 import { messagesFor } from "@/lib/voice-messages";
 
 /**
@@ -15,13 +16,26 @@ export async function GET(req: NextRequest) {
     const tech = req.nextUrl.searchParams.get("technicianId") ?? "";
     if (!/^[a-z0-9-]{1,60}$/.test(tech)) return json({ ok: false, error: "technicianId required" }, 400);
     const store = await getStore();
-    const [approvals, jobs, messages] = await Promise.all([
+    const [approvals, jobs, messages, customers] = await Promise.all([
       store.list<Approval>("approvals"),
       store.list<Job>("jobs"),
       messagesFor(tech),
+      store.list<Customer>("customers"),
     ]);
     const mine = new Set(jobs.filter((j) => onJob(j, tech)).map((j) => j.id));
+    const cust = new Map(customers.map((c) => [c.id, c.name]));
+    // Real jobs only (not camera-help sessions): a new one here is a job just given to them.
+    const assigned = (await listJobs(store)).filter((j) => onJob(j, tech) && j.status !== "closed");
     return json({
+      jobs: assigned.map((j) => ({
+        id: j.id,
+        number: j.number,
+        appliance: j.appliance.label,
+        area: j.area,
+        complaint: j.complaint,
+        customer: cust.get(j.customerId),
+        lead: j.technicianId === tech,
+      })),
       approvals: approvals
         .filter((a) => mine.has(a.jobId) && !a.afterCommit)
         .map((a) => ({ id: a.id, jobId: a.jobId, jobNumber: a.jobNumber, type: a.type, status: a.status, beforeInr: a.beforeInr, afterInr: a.afterInr, decidedBy: a.decidedBy })),
