@@ -14,6 +14,7 @@ import { ReceiptTextIcon } from "@/components/icons/receipt-text";
 import { Icon } from "@/components/Icon";
 import { WhatsAppIcon } from "@/components/WhatsAppIcon";
 import { Transcript } from "@/components/Transcript";
+import { DoneTalk } from "./DoneTalk";
 import { Button } from "@/components/ui";
 import { usePoll } from "@/hooks/usePoll";
 import type { JobView } from "@/lib/queries";
@@ -219,6 +220,12 @@ export function DoneScreen({ id }: { id: string }) {
           </GlassCard>
         )}
       </div>
+
+      {ready && (
+        <div className="mt-4">
+          <DoneTalk jobId={id} supervisorName={v.supervisor?.name} hearLang={v.technician?.languages?.[0]} />
+        </div>
+      )}
 
       <div className="mt-auto flex flex-col items-center gap-1 pt-8">
         {err && <p className="pb-2 text-center text-sm text-danger">{err}</p>}
