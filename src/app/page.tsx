@@ -18,7 +18,8 @@ import { StatusChip } from "@/components/ui";
 import { Switch } from "@/components/controls";
 import { SoundsRow } from "@/components/SoundsSwitch";
 import { RadioDot, Sheet, SheetButton, SheetLabel, SheetLink } from "@/components/Sheet";
-import { useTechId } from "@/hooks/useTechId";
+import { useTechChosen, useTechId } from "@/hooks/useTechId";
+import { LogoMark } from "@/components/Logo";
 import { haptic } from "@/lib/haptics";
 import { OfflineBanner, QueueSheet, useQueue } from "@/components/Queue";
 import { usePoll } from "@/hooks/usePoll";
@@ -87,6 +88,11 @@ export default function Today() {
     else setHelpOpen(true);
   };
   const today = new Date().toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" });
+  const chosen = useTechChosen();
+
+  // First open on this phone: ask who's using it before showing anyone's jobs.
+  if (chosen === null) return <main className="min-h-dvh" />;
+  if (!chosen) return <WhoAreYou team={data?.team} onPick={setTechId} />;
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col px-5 pb-10">
@@ -329,6 +335,57 @@ export default function Today() {
         team={data?.technician.team}
         toolbox={data?.toolbox?.name}
         supervisor={data?.supervisor} onClose={() => setDetailsOpen(false)} onSaved={() => void reload()} />
+    </main>
+  );
+}
+
+/** First screen on a new phone: pick yourself from the team, or go to the supervisor console. */
+function WhoAreYou({ team, onPick }: { team?: TodayView["team"]; onPick: (id: string) => void }) {
+  return (
+    <main className="mx-auto flex min-h-dvh max-w-md flex-col px-5 pb-10 pt-14">
+      <p className="inline-flex items-center gap-2 text-[15px] font-semibold text-signal">
+        <LogoMark size={22} /> FieldNote
+      </p>
+      <h1 className="mt-3 text-[34px] font-semibold leading-tight tracking-[-0.045em] text-ink">Who are you?</h1>
+      <p className="mt-1 text-[15px] text-muted">Pick your name to see your jobs. You can switch later from the ☰ menu.</p>
+
+      <p className="mt-7 px-1 text-[12px] font-semibold uppercase tracking-[0.06em] text-muted">Technicians</p>
+      <div className="mt-2 flex flex-col gap-2">
+        {!team
+          ? [0, 1, 2].map((i) => <div key={i} className="glass h-[68px] animate-pulse rounded-[20px]" />)
+          : team.map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => {
+                  haptic("tap");
+                  onPick(t.id);
+                }}
+                className="glass-strong flex items-center gap-3 rounded-[20px] px-4 py-3 text-left transition active:scale-[0.98]"
+              >
+                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-signal/10 text-[17px] font-semibold text-signal">{t.name.slice(0, 1)}</span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[17px] font-semibold text-ink">{t.name}</span>
+                  <span className="block truncate text-[13px] text-muted">
+                    {[t.team, t.languages?.map((l) => langName(l)).join(", ")].filter(Boolean).join(" · ")}
+                  </span>
+                </span>
+                <span aria-hidden className="text-[20px] text-muted">›</span>
+              </button>
+            ))}
+      </div>
+
+      <p className="mt-7 px-1 text-[12px] font-semibold uppercase tracking-[0.06em] text-muted">Supervisor</p>
+      <Link href="/supervisor" className="glass-strong mt-2 flex items-center gap-3 rounded-[20px] px-4 py-3 transition active:scale-[0.98]">
+        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-ink text-white">
+          <Icon icon={UsersIcon} size={18} />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-[17px] font-semibold text-ink">Supervisor</span>
+          <span className="block text-[13px] text-muted">Console for the whole team · demo PIN 2041</span>
+        </span>
+        <span aria-hidden className="text-[20px] text-muted">›</span>
+      </Link>
     </main>
   );
 }

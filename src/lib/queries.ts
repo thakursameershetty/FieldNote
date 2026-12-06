@@ -34,7 +34,7 @@ export async function todayView(technicianId = "ravi") {
     technician: tech,
     supervisor: await supervisorProfile(store).then((p) => ({ name: p.name, phone: p.phone })),
     help: await helpHistory(technicianId),
-    team: team.map((t) => ({ id: t.id, name: t.name })).sort((a, b) => a.name.localeCompare(b.name)),
+    team: team.map((t) => ({ id: t.id, name: t.name, team: t.team, languages: t.languages })).sort((a, b) => a.name.localeCompare(b.name)),
     toolbox,
     business: settings.business,
     backend: store.kind,

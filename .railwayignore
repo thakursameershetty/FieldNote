@@ -1,0 +1,3 @@
+# Demo video recordings are large: never upload them with `railway up`.
+video/
+PPT-demo-deck/

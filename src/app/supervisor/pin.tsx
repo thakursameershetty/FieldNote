@@ -46,7 +46,10 @@ export function PinGate({ children }: { children: React.ReactNode }) {
           <LogoMark size={22} /> FieldNote
         </p>
         <h1 className="-mt-2 text-[34px] font-semibold tracking-[-0.045em]">Supervisor</h1>
-        <p className="text-sm text-muted">Enter the 4-digit PIN from the README.</p>
+        <p className="text-sm text-muted">Enter the 4-digit supervisor PIN.</p>
+        <p className="rounded-full bg-signal/10 px-4 py-1.5 text-[14px] font-semibold text-signal">
+          Demo PIN: <span className="tracking-[0.2em]">2041</span>
+        </p>
         <div className="mt-2 flex w-full justify-center">
           <OneTimeCode length={4} onComplete={tryPin} autoFocus label="Supervisor PIN" />
         </div>

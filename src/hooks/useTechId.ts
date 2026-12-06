@@ -32,3 +32,20 @@ export function useTechId() {
   }, []);
   return [id, set] as const;
 }
+
+const chosen = () => {
+  read(); // a sign-in link counts as a choice
+  return localStorage.getItem(KEY) !== null;
+};
+
+/** Whether someone has said who uses this phone. null until the browser has checked. */
+export function useTechChosen() {
+  return useSyncExternalStore<boolean | null>(
+    (l) => {
+      listeners.add(l);
+      return () => listeners.delete(l);
+    },
+    chosen,
+    () => null,
+  );
+}
