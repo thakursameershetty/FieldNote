@@ -196,7 +196,7 @@ export function VideoPlayer({ src }: { src: string }) {
           className={`absolute inset-x-0 top-0 grid place-items-center bg-black/20 transition hover:bg-black/10 bottom-0`}
         >
           <span className="grid h-20 w-20 place-items-center rounded-full bg-white/95 text-ink shadow-[0_18px_40px_-12px_rgba(0,0,0,0.6)] transition group-hover:scale-105">
-            <PlayIcon className="ml-1 h-8 w-8" />
+            <PlayIcon className="h-8 w-8 translate-x-[1px]" />
           </span>
         </button>
       )}
