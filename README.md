@@ -30,6 +30,7 @@ Use Chrome on Android for the best results, and allow the microphone and camera.
 - **Approvals and chats** in one place: discount, warranty and big-bill requests, and the technicians' questions, photos and voice notes. Approve or reject by tap, voice or typed reply. The decision is spoken back to the technician during the live call.
 - **Call summaries** of each approval call, in English or the supervisor's own language (one-tap toggle).
 - **Add stock from a bill.** Photograph a supplier bill, and AI reads the items, quantities and prices into stock for review before saving.
+- **Team contacts.** Add people, and edit anyone's name, phone, languages, location and toolbox. The supervisor edits their own details there too, and technicians can change their own name, phone and language from **⋯ → My details** on their phone.
 - **Jobs, team, stock and analytics,** plus a per-job cost page (`/supervisor/economics`) and the noise and barge-in field-test log (`/supervisor/tests`).
 
 ## Try it (reviewer path)
