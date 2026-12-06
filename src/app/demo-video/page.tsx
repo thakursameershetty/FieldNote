@@ -2,6 +2,7 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Clips } from "./Clips";
 import { ScrollStory } from "./ScrollStory";
 import { ScrollPill, VideoPlayer } from "./VideoPlayer";
 import { Problem, Workflow } from "./Story";
@@ -54,7 +55,7 @@ export default function DemoVideo() {
         themselves, and the supervisor hears it in their own language.
       </p>
 
-      <div className="mt-7 rounded-[24px] shadow-[0_30px_60px_-30px_rgba(15,15,23,0.6)]">
+      <div data-main-video className="mt-7 rounded-[24px] shadow-[0_30px_60px_-30px_rgba(15,15,23,0.6)]">
         {ready ? (
           <VideoPlayer src={`/${FILE}`} />
         ) : (
@@ -77,6 +78,8 @@ export default function DemoVideo() {
         <Workflow />
       </div>
       </div>
+
+      <Clips />
 
       <section className="mt-14" aria-labelledby="models">
         <h2 id="models" className="text-[24px] font-semibold tracking-[-0.02em] text-ink md:text-[28px]">

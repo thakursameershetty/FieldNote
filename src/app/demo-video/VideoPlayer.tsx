@@ -65,7 +65,7 @@ const FullIcon = ({ on }: { on: boolean }) => (
 const btn = "grid h-10 w-10 shrink-0 place-items-center rounded-full text-white transition hover:bg-white/15 active:scale-95 focus-visible:outline-2 focus-visible:outline-white";
 
 /** The demo video with FieldNote's own controls: play, time + scrubber, mute, full screen. */
-export function VideoPlayer({ src }: { src: string }) {
+export function VideoPlayer({ src, title = "the demo", poster, rounded = "rounded-[24px]" }: { src: string; title?: string; poster?: string; rounded?: string }) {
   const wrap = useRef<HTMLDivElement>(null);
   const video = useRef<HTMLVideoElement>(null);
   const track = useRef<HTMLDivElement>(null);
@@ -160,12 +160,13 @@ export function VideoPlayer({ src }: { src: string }) {
       onMouseMove={wake}
       onPointerDown={wake}
       onMouseLeave={() => playing && setIdle(true)}
-      aria-label="FieldNote demo video player"
-      className={`group relative overflow-hidden bg-black outline-none ${full ? "flex flex-col justify-center" : "rounded-[24px]"} ${shown ? "" : "cursor-none"}`}
+      aria-label={`Video player: ${title}`}
+      className={`group relative overflow-hidden bg-black outline-none ${full ? "flex flex-col justify-center" : rounded} ${shown ? "" : "cursor-none"}`}
     >
       <video
         ref={video}
         src={src}
+        poster={poster}
         playsInline
         preload="metadata"
         onClick={toggle}
@@ -192,7 +193,7 @@ export function VideoPlayer({ src }: { src: string }) {
         <button
           type="button"
           onClick={toggle}
-          aria-label={started ? "Play" : "Play the demo"}
+          aria-label={started ? "Play" : `Play ${title}`}
           className={`absolute inset-x-0 top-0 grid place-items-center bg-black/20 transition hover:bg-black/10 bottom-0`}
         >
           <span className="grid h-20 w-20 place-items-center rounded-full bg-white/95 text-ink shadow-[0_18px_40px_-12px_rgba(0,0,0,0.6)] transition group-hover:scale-105">
@@ -278,17 +279,18 @@ export function ScrollPill() {
   const [show, setShow] = useState(false);
   useEffect(() => {
     const story = document.getElementById("story");
+    const main = document.querySelector<HTMLVideoElement>("[data-main-video] video");
     const check = () => {
       const top = story ? story.getBoundingClientRect().top + window.scrollY : 600;
-      const player = document.querySelector("video")?.parentElement?.getBoundingClientRect();
+      const player = main?.parentElement?.getBoundingClientRect();
       const overPlayer = !!player && player.top < window.innerHeight - 20 && player.bottom > window.innerHeight - 90;
-      const playing = !!document.querySelector("video") && !document.querySelector("video")!.paused;
+      const playing = !!main && !main.paused;
       setShow(window.scrollY < top + window.innerHeight * 0.25 && !overPlayer && !playing);
     };
     check();
     window.addEventListener("scroll", check, { passive: true });
     window.addEventListener("resize", check);
-    const v = document.querySelector("video");
+    const v = main;
     v?.addEventListener("play", check);
     v?.addEventListener("pause", check);
     return () => {
