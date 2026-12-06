@@ -148,6 +148,84 @@ export async function updateCrew(jobId: string, change: { technicianId?: string;
  * Add someone to the team. They get their own toolbox of parts (or share one), show up everywhere the
  * supervisor looks, and sign in on their phone with /?tech=<id>.
  */
+/** A new toolbox with a starter kit: two of every part, one of the expensive boards. */
+async function starterToolbox(store: Awaited<ReturnType<typeof getStore>>, toolboxes: Toolbox[], catalogue: CatalogueItem[], area: string) {
+  const num = Math.max(0, ...toolboxes.map((v) => Number(v.id.replace(/\D/g, "")) || 0)) + 1;
+  const toolbox: Toolbox = {
+    id: `toolbox-${num}`,
+    name: `Toolbox ${num}`,
+    area,
+    stock: Object.fromEntries(catalogue.map((c) => [c.sku, c.unitPriceInr > 2000 ? 1 : 2])),
+    updatedAt: nowIso(),
+  };
+  await store.set("toolboxes", toolbox.id, toolbox as never);
+  return toolbox;
+}
+
+/** A typed phone number: kept as typed, plus the masked form shown around the app. */
+function phoneFields(raw?: string) {
+  const phone = (raw ?? "").trim().replace(/\s+/g, " ");
+  const digits = phone.replace(/\D/g, "");
+  if (phone && (digits.length < 10 || digits.length > 13)) throw new ToolError("Phone number should have 10 digits");
+  return {
+    phoneMasked: digits.length >= 10 ? `+91 ${digits.slice(-10, -8)}xxx xx${digits.slice(-3)}` : "+91 9xxxx xxxxx",
+    ...(phone ? { phone } : {}),
+  };
+}
+
+export interface TechnicianEdit {
+  name?: string;
+  phone?: string;
+  languages?: string[];
+  team?: string;
+  /** An existing toolbox, or "new" for their own. */
+  toolboxId?: string;
+}
+
+/** Change a technician's details. Only the fields given change. */
+export async function updateTechnician(id: string, input: TechnicianEdit) {
+  const store = await getStore();
+  const tech = await store.get<Technician>("technicians", id);
+  if (!tech) throw new ToolError("Technician not found");
+  const patch: Partial<Technician> = {};
+
+  if (input.name !== undefined) {
+    const name = input.name.trim().replace(/\s+/g, " ");
+    if (!name) throw new ToolError("Name is needed");
+    const techs = await store.list<Technician>("technicians");
+    if (techs.some((t) => t.id !== id && t.name.toLowerCase() === name.toLowerCase())) throw new ToolError(`${name} is already on the team`);
+    patch.name = name;
+  }
+  if (input.phone !== undefined) {
+    const f = phoneFields(input.phone);
+    patch.phoneMasked = f.phoneMasked;
+    patch.phone = f.phone ?? "";
+  }
+  if (input.languages !== undefined) {
+    if (!input.languages.length) throw new ToolError("Pick at least one language");
+    patch.languages = [...new Set(input.languages)];
+  }
+  if (input.team !== undefined) {
+    const team = input.team.trim().replace(/\s+/g, " ");
+    if (!team) throw new ToolError("Location is needed");
+    patch.team = team;
+  }
+  if (input.toolboxId !== undefined && input.toolboxId !== tech.toolboxId) {
+    const [toolboxes, catalogue] = await Promise.all([store.list<Toolbox>("toolboxes"), store.list<CatalogueItem>("catalogue")]);
+    if (input.toolboxId === "new") {
+      patch.toolboxId = (await starterToolbox(store, toolboxes, catalogue, patch.team ?? tech.team)).id;
+    } else {
+      const box = toolboxes.find((v) => v.id === input.toolboxId);
+      if (!box || box.kind === "store") throw new ToolError("Toolbox not found");
+      patch.toolboxId = box.id;
+    }
+  }
+
+  if (Object.keys(patch).length) await store.update("technicians", id, patch as never);
+  logLine("technician_updated", { technicianId: id, fields: Object.keys(patch) });
+  return { ...tech, ...patch } as Technician;
+}
+
 export async function addTechnician(input: { name: string; languages: string[]; toolboxId?: string; phone?: string; team?: string }) {
   const store = await getStore();
   const name = input.name.trim().replace(/\s+/g, " ");
@@ -163,24 +241,12 @@ export async function addTechnician(input: { name: string; languages: string[]; 
   if (input.toolboxId && (!toolbox || toolbox.kind === "store")) throw new ToolError("Toolbox not found");
   // Their location (team): as given, else the shared toolbox's, else where most of the team is.
   const team = input.team?.trim().replace(/\s+/g, " ") || toolbox?.area || techs[0]?.team || "Main";
-  if (!toolbox) {
-    // A new toolbox with a starter kit: two of every part, one of the expensive boards.
-    const num = Math.max(0, ...toolboxes.map((v) => Number(v.id.replace(/\D/g, "")) || 0)) + 1;
-    toolbox = {
-      id: `toolbox-${num}`,
-      name: `Toolbox ${num}`,
-      area: team,
-      stock: Object.fromEntries(catalogue.map((c) => [c.sku, c.unitPriceInr > 2000 ? 1 : 2])),
-      updatedAt: nowIso(),
-    };
-    await store.set("toolboxes", toolbox.id, toolbox as never);
-  }
+  if (!toolbox) toolbox = await starterToolbox(store, toolboxes, catalogue, team);
 
-  const digits = (input.phone ?? "").replace(/\D/g, "");
   const tech: Technician = {
     id,
     name,
-    phoneMasked: digits.length >= 10 ? `+91 ${digits.slice(-10, -8)}xxx xx${digits.slice(-3)}` : "+91 9xxxx xxxxx",
+    ...phoneFields(input.phone),
     toolboxId: toolbox.id,
     team,
     languages: input.languages.length ? input.languages : ["te", "hi", "en"],

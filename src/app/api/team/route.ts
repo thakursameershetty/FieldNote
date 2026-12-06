@@ -30,6 +30,8 @@ export async function GET(req: NextRequest) {
         name: t.name,
         team: t.team,
         languages: t.languages,
+        phone: t.phone ?? "",
+        toolboxId: t.toolboxId,
         toolbox: toolboxes.find((v) => v.id === t.toolboxId)?.name ?? null,
         jobsLeft: mine.filter((j) => j.status !== "closed" && j.status !== "ready_to_close").length,
         jobsDone: mine.filter((j) => j.status === "closed" || j.status === "ready_to_close").length,

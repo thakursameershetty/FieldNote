@@ -9,6 +9,7 @@ import { ArrowLeftIcon } from "@/components/icons/arrow-left";
 import { ChevronRightIcon } from "@/components/icons/chevron-right";
 import { MessageCircleIcon } from "@/components/icons/message-circle";
 import { SparklesIcon } from "@/components/icons/sparkles";
+import { SquarePenIcon } from "@/components/icons/square-pen";
 import { WrenchIcon } from "@/components/icons/wrench";
 import { RadioDot, Sheet } from "@/components/Sheet";
 import { HoldToTalk } from "@/components/Walkie";
@@ -20,7 +21,7 @@ import { broadcastTeam, isBroadcast, teamTarget } from "@/lib/broadcast";
 import { LANGUAGES } from "@/lib/languages";
 import { langName } from "@/lib/team-lang";
 import { cn } from "@/lib/utils";
-import { useSupervisorLang } from "../lang";
+import { LanguageSheet, useSupervisorLang } from "../lang";
 import { inLocation, useLocations } from "../location";
 import { pinHeaders, usePin } from "../pin";
 import { Avatar, Page, PageHeader, TalkAvatar, useTalk } from "../ui";
@@ -31,6 +32,8 @@ interface TeamMember {
   /** Location. */
   team: string;
   languages: string[];
+  phone: string;
+  toolboxId: string;
   toolbox: string | null;
   jobsLeft: number;
   jobsDone: number;
@@ -68,6 +71,9 @@ export default function Team() {
   const pin = usePin();
   const { location } = useLocations();
   const [adding, setAdding] = useState(false);
+  const [editing, setEditing] = useState<TeamMember | null>(null);
+  const [editingMe, setEditingMe] = useState(false);
+  const me = useSupervisorMe();
   const { data: boxData } = usePoll<{ toolboxes: ToolboxSummary[] }>(`/api/toolbox?team=${encodeURIComponent(location)}`, 5000, { headers: pinHeaders(pin) });
   const boxes = boxData?.toolboxes ?? [];
   const { data: team, reload: reloadTeam } = usePoll<{
@@ -86,6 +92,7 @@ export default function Team() {
   }>(`/api/team/summary?team=${encodeURIComponent(location)}`, 20_000, { headers: pinHeaders(pin) });
   const [showMsgs, setShowMsgs] = useState(false);
   const talk = useTalk(() => Promise.all([reloadMsgs(), reloadTeam(), reloadSummary()]));
+  const [myLang] = useSupervisorLang();
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 5000);
@@ -151,8 +158,8 @@ export default function Team() {
                 You
               </span>
             </span>
-            <p className="text-[12px] font-semibold leading-tight">
-              Supervisor
+            <p className="max-w-full truncate text-[12px] font-semibold leading-tight">
+              {me.data?.name ?? "Supervisor"}
             </p>
             <p className="-mt-1 inline-flex items-center gap-1 text-[11px] leading-tight text-signal">
               Host
@@ -263,6 +270,23 @@ export default function Team() {
         Contacts
       </h2>
       <GlassCard className="divide-y divide-ink/[0.05] px-2">
+        <div className="flex items-center gap-1">
+          <div className="flex min-w-0 flex-1 items-center gap-3 px-2.5 py-3">
+            <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-gradient-to-b from-[#2E3448] to-ink text-[16px] font-semibold text-white">
+              {(me.data?.name ?? "S").slice(0, 1).toUpperCase()}
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="flex items-center gap-2">
+                <span className="truncate font-semibold tracking-[-0.01em]">{me.data?.name ?? "Supervisor"}</span>
+                <span className="rounded-full bg-mist px-2 py-0.5 text-[11px] font-semibold text-muted">You</span>
+              </p>
+              <p className="truncate text-[13px] text-muted">
+                Supervisor · {me.data?.phone || "No phone added"} · {langName(myLang)}
+              </p>
+            </div>
+          </div>
+          <EditButton label="Edit your details" onClick={() => setEditingMe(true)} />
+        </div>
         {!members.length && (
           <p className="p-5 text-center text-sm text-muted">Loading team…</p>
         )}
@@ -271,10 +295,10 @@ export default function Team() {
             ? (STATUS[t.job.status] ?? ["On a job", "bg-pastel text-signal"])
             : ["Free", "bg-done-bg text-done"];
           return (
+            <div key={t.id} className="flex items-center gap-1">
             <Link
-              key={t.id}
               href={`/supervisor?c=${t.id}`}
-              className="flex items-center gap-3 rounded-2xl px-2.5 py-3 transition hover:bg-mist/70"
+              className="flex min-w-0 flex-1 items-center gap-3 rounded-2xl px-2.5 py-3 transition hover:bg-mist/70"
             >
               <Avatar id={t.id} name={t.name} size={48} />
               <div className="min-w-0 flex-1">
@@ -298,6 +322,7 @@ export default function Team() {
                 </p>
                 <p className="truncate text-[12px] text-muted">
                   {location === "all" && `${t.team} · `}
+                  {t.phone ? `${t.phone} · ` : ""}
                   {t.toolbox ?? "No toolbox"} · {t.languages.map(langName).join(", ")} ·{" "}
                   {t.jobsLeft} left, {t.jobsDone} done
                 </p>
@@ -308,12 +333,9 @@ export default function Team() {
               >
                 <Icon icon={MessageCircleIcon} size={17} />
               </span>
-              <Icon
-                icon={ChevronRightIcon}
-                size={16}
-                className="shrink-0 text-muted"
-              />
             </Link>
+            <EditButton label={`Edit ${t.name}'s details`} onClick={() => setEditing(t)} />
+            </div>
           );
         })}
       </GlassCard>
@@ -363,12 +385,18 @@ export default function Team() {
         ))}
       </div>
       {talk.confirm}
+      <MySheet open={editingMe} onClose={() => setEditingMe(false)} me={me} />
       <AddPerson
-        open={adding}
+        key={editing?.id ?? "new"}
+        open={adding || !!editing}
+        editing={editing}
         toolboxes={team?.toolboxes ?? []}
         locations={(team?.locations ?? []).map((l) => l.name)}
         defaultLocation={location === "all" ? undefined : location}
-        onClose={() => setAdding(false)}
+        onClose={() => {
+          setAdding(false);
+          setEditing(null);
+        }}
         onAdded={() => void reloadTeam()}
       />
     </Page>
@@ -383,6 +411,7 @@ export default function Team() {
  */
 function AddPerson({
   open,
+  editing,
   toolboxes,
   locations,
   defaultLocation,
@@ -390,6 +419,8 @@ function AddPerson({
   onAdded,
 }: {
   open: boolean;
+  /** Set to change someone already on the team. */
+  editing?: TeamMember | null;
   toolboxes: Toolbox[];
   locations: string[];
   defaultLocation?: string;
@@ -398,14 +429,14 @@ function AddPerson({
 }) {
   const pin = usePin();
   const [myLang] = useSupervisorLang();
-  const [name, setName] = useState("");
-  const [phone, setPhone] = useState("");
+  const [name, setName] = useState(editing?.name ?? "");
+  const [phone, setPhone] = useState(editing?.phone ?? "");
   // Main language first: the one FieldNote translates voice notes into for them.
-  const [langs, setLangs] = useState<string[]>(["te", "en"]);
-  const [toolboxId, setToolboxId] = useState<string>("new");
+  const [langs, setLangs] = useState<string[]>(editing?.languages.length ? editing.languages : ["te", "en"]);
+  const [toolboxId, setToolboxId] = useState<string>(editing?.toolboxId ?? "new");
   const [pick, setPick] = useState<null | "main" | "also" | "toolbox" | "place">(null);
   // Where they work. Empty = the location you're looking at, else the first one.
-  const [place, setPlace] = useState("");
+  const [place, setPlace] = useState(editing?.team ?? "");
   const [newPlace, setNewPlace] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -433,6 +464,22 @@ function AddPerson({
   const submit = async () => {
     setBusy(true);
     setError(null);
+    if (editing) {
+      const res = await fetch(`/api/team/${editing.id}`, {
+        method: "PATCH",
+        headers: pinHeaders(pin),
+        body: JSON.stringify({ name: name.trim(), phone: phone.trim(), languages: langs, team, toolboxId }),
+      });
+      const j = await res.json().catch(() => ({ ok: false }));
+      setBusy(false);
+      if (!j.ok) {
+        haptic("error");
+        return setError(j.error ?? "Could not save");
+      }
+      haptic("success");
+      onAdded();
+      return close();
+    }
     const res = await fetch("/api/team", {
       method: "POST",
       headers: pinHeaders(pin),
@@ -461,10 +508,13 @@ function AddPerson({
   const placeToolboxes = toolboxes.filter((v) => !team || !v.area || v.area === team);
   const toolbox = placeToolboxes.find((v) => v.id === toolboxId);
   const first = name.trim().split(/\s+/)[0] || "They";
+  const signInId = added?.id ?? editing?.id;
   const link =
-    added && typeof window !== "undefined"
-      ? `${location.origin}/?tech=${added.id}`
+    signInId && typeof window !== "undefined"
+      ? `${location.origin}/?tech=${signInId}`
       : "";
+  // A toolbox's other people (not the one being edited).
+  const others = (v: Toolbox) => v.crew.filter((n) => n !== editing?.name);
   const blue =
     "min-h-13 w-full rounded-full bg-gradient-to-b from-[#4A82FF] to-signal py-3.5 font-semibold text-white shadow-[0_12px_28px_-10px_rgba(51,112,247,0.75)] transition active:scale-[0.98] disabled:from-[#AFC6FB] disabled:to-[#AFC6FB] disabled:shadow-none";
 
@@ -546,7 +596,7 @@ function AddPerson({
             ) : pick === "toolbox" ? (
               <Group>
                 <ListRow
-                  title="Their own new toolbox"
+                  title={editing ? "A new toolbox of their own" : "Their own new toolbox"}
                   sub="Starts with two of each part"
                   on={toolboxId === "new"}
                   onClick={() => {
@@ -559,9 +609,11 @@ function AddPerson({
                     key={v.id}
                     title={v.name}
                     sub={
-                      v.crew.length
-                        ? `Shared with ${v.crew.join(", ")}`
-                        : "No one on it"
+                      others(v).length
+                        ? `Shared with ${others(v).join(", ")}`
+                        : v.id === editing?.toolboxId
+                          ? "Theirs now"
+                          : "No one on it"
                     }
                     on={toolboxId === v.id}
                     onClick={() => {
@@ -619,12 +671,14 @@ function AddPerson({
     <Sheet
       open={open}
       onClose={close}
-      label={list?.title ?? "Add a person"}
+      label={list?.title ?? (editing ? `Edit ${editing.name}` : "Add a person")}
       title={
         list ? (
           <ListTitle onBack={back}>{list.title}</ListTitle>
         ) : added ? (
           `${added.name} is on the team`
+        ) : editing ? (
+          `Edit ${editing.name}`
         ) : (
           "Add a person"
         )
@@ -633,7 +687,9 @@ function AddPerson({
         list?.sub ??
         (added
           ? `${added.toolbox} · ready for jobs`
-          : "They show up in chats, jobs and the space right away")
+          : editing
+            ? "Changes show up in chats, jobs and on their phone right away"
+            : "They show up in chats, jobs and the space right away")
       }
     >
       {list ? (
@@ -728,7 +784,7 @@ function AddPerson({
             <SettingRow
               label="Toolbox"
               value={toolbox ? toolbox.name : "Own, new"}
-              hint={toolbox?.crew.length ? `shared` : undefined}
+              hint={toolbox && others(toolbox).length ? `shared` : undefined}
               onClick={() => setPick("toolbox")}
             />
           </Group>
@@ -748,15 +804,140 @@ function AddPerson({
             onClick={submit}
             className={cn(blue, "mt-1")}
           >
-            {busy
-              ? "Adding…"
-              : name.trim()
-                ? `Add ${name.trim()} to the team`
-                : "Type their name to add them"}
+            {editing
+              ? busy
+                ? "Saving…"
+                : name.trim()
+                  ? "Save changes"
+                  : "Type their name"
+              : busy
+                ? "Adding…"
+                : name.trim()
+                  ? `Add ${name.trim()} to the team`
+                  : "Type their name to add them"}
           </button>
+          {editing && (
+            <button
+              type="button"
+              onClick={() => {
+                void navigator.clipboard?.writeText(link);
+                haptic("success");
+                setCopied(true);
+              }}
+              className="min-h-10 text-[14px] font-semibold text-signal"
+            >
+              {copied ? "Sign-in link copied" : `Copy ${editing.name}'s sign-in link`}
+            </button>
+          )}
         </>
       )}
     </Sheet>
+  );
+}
+
+type Me = { data: { name: string; phone: string } | null; reload: () => Promise<void> | void };
+
+/** The supervisor's own name and number (their language is kept with it). */
+function useSupervisorMe(): Me {
+  const { data, reload } = usePoll<{ supervisor?: { name: string; phone: string } }>("/api/settings", 30_000);
+  return { data: data?.supervisor ?? null, reload };
+}
+
+function EditButton({ label, onClick }: { label: string; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={label}
+      title={label}
+      className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-muted transition hover:bg-mist hover:text-ink active:scale-95"
+    >
+      <Icon icon={SquarePenIcon} size={17} />
+    </button>
+  );
+}
+
+/** The supervisor edits their own name, number and language. */
+function MySheet({ open, onClose, me }: { open: boolean; onClose: () => void; me: Me }) {
+  const pin = usePin();
+  const [lang] = useSupervisorLang();
+  const [name, setName] = useState<string | null>(null);
+  const [phone, setPhone] = useState<string | null>(null);
+  const [langOpen, setLangOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  // Unedited fields show what's saved.
+  const nameV = name ?? me.data?.name ?? "";
+  const phoneV = phone ?? me.data?.phone ?? "";
+  const close = () => {
+    setName(null);
+    setPhone(null);
+    setError(null);
+    onClose();
+  };
+  const save = async () => {
+    setBusy(true);
+    setError(null);
+    const res = await fetch("/api/settings", {
+      method: "POST",
+      headers: pinHeaders(pin),
+      body: JSON.stringify({ supervisorName: nameV.trim(), supervisorPhone: phoneV.trim() }),
+    });
+    const j = await res.json().catch(() => ({ ok: false }));
+    setBusy(false);
+    if (!j.ok) {
+      haptic("error");
+      return setError(j.error ?? "Could not save");
+    }
+    haptic("success");
+    await me.reload();
+    close();
+  };
+  return (
+    <>
+      <Sheet open={open && !langOpen} onClose={close} label="Your details" title="Your details" subtitle="Technicians see your name and can call this number">
+        <div className="flex items-center gap-3.5">
+          <span className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-gradient-to-b from-[#2E3448] to-ink text-[20px] font-semibold text-white">
+            {(nameV.trim() || "S").slice(0, 1).toUpperCase()}
+          </span>
+          <Group className="flex-1">
+            <input
+              className="min-h-12 w-full bg-transparent px-4 text-[16px] font-semibold outline-none placeholder:font-medium placeholder:text-muted"
+              value={nameV}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="Your name"
+              aria-label="Your name"
+              maxLength={40}
+              autoComplete="name"
+            />
+            <input
+              className="min-h-12 w-full border-t border-ink/[0.06] bg-transparent px-4 text-[15px] outline-none placeholder:text-muted"
+              value={phoneV}
+              onChange={(e) => setPhone(e.target.value)}
+              placeholder="Phone"
+              aria-label="Phone"
+              inputMode="tel"
+              maxLength={20}
+              autoComplete="tel"
+            />
+          </Group>
+        </div>
+        <Group>
+          <SettingRow label="Your language" value={langName(lang)} onClick={() => setLangOpen(true)} />
+        </Group>
+        <p className="-mt-1 px-1 text-[12px] leading-snug text-muted">Technicians&apos; voice notes and photos are translated into your language.</p>
+        {error && <p className="px-1 text-[13px] font-medium text-danger">{error}</p>}
+        <button
+          type="button"
+          disabled={!nameV.trim() || busy}
+          onClick={save}
+          className="mt-1 min-h-13 w-full rounded-full bg-gradient-to-b from-[#4A82FF] to-signal py-3.5 font-semibold text-white shadow-[0_12px_28px_-10px_rgba(51,112,247,0.75)] transition active:scale-[0.98] disabled:from-[#AFC6FB] disabled:to-[#AFC6FB] disabled:shadow-none"
+        >
+          {busy ? "Saving…" : "Save"}
+        </button>
+      </Sheet>
+      <LanguageSheet open={open && langOpen} onClose={() => setLangOpen(false)} />
+    </>
   );
 }
 

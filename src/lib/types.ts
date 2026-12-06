@@ -14,6 +14,8 @@ export interface Technician {
   id: string;
   name: string;
   phoneMasked: string;
+  /** Full number as they or the supervisor typed it (the seeded team has none). */
+  phone?: string;
   toolboxId: string;
   team: string;
   /** Language codes from lib/languages, main language first (what messages are translated into). */

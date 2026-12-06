@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { HandIcon } from "@/components/icons/hand";
 import { HistoryIcon } from "@/components/icons/history";
+import { SquarePenIcon } from "@/components/icons/square-pen";
+import { MyDetails } from "@/components/MyDetails";
 import { MenuIcon } from "@/components/icons/menu";
 import { WrenchIcon } from "@/components/icons/wrench";
 import { UsersIcon } from "@/components/icons/users";
@@ -20,6 +22,7 @@ import { OfflineBanner, QueueSheet, useQueue } from "@/components/Queue";
 import { usePoll } from "@/hooks/usePoll";
 import { setOfflineMode, useConnectivity } from "@/lib/offline/connectivity";
 import type { TodayView } from "@/lib/queries";
+import { langName } from "@/lib/team-lang";
 
 function greeting() {
   const h = new Date().getHours();
@@ -29,11 +32,12 @@ function greeting() {
 
 export default function Today() {
   const [techId, setTechId] = useTechId();
-  const { data, stale } = usePoll<TodayView>(`/api/jobs?tech=${techId}`, 3000, { cacheKey: `today:${techId}` });
+  const { data, stale, reload } = usePoll<TodayView>(`/api/jobs?tech=${techId}`, 3000, { cacheKey: `today:${techId}` });
   const conn = useConnectivity();
   const { notes } = useQueue();
   const [menu, setMenu] = useState(false);
   const [queueOpen, setQueueOpen] = useState(false);
+  const [detailsOpen, setDetailsOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
   const router = useRouter();
 
@@ -193,6 +197,15 @@ export default function Today() {
         ))}
       </Sheet>
       <Sheet open={menu} onClose={() => setMenu(false)} title={data?.technician.name ?? "Me"} subtitle={[data?.toolbox?.name, data?.technician.team].filter(Boolean).join(" · ") || undefined}>
+        <SheetButton
+          icon={<Icon icon={SquarePenIcon} size={17} />}
+          title="My details"
+          sub={[data?.technician.phone, data?.technician.languages?.[0] && `Hears messages in ${langName(data.technician.languages[0])}`].filter(Boolean).join(" · ") || "Name, phone and language"}
+          onClick={() => {
+            setMenu(false);
+            setDetailsOpen(true);
+          }}
+        />
         <SheetLabel
           icon={<Icon icon={WifiOffIcon} size={17} />}
           iconClass="bg-offline-bg text-offline"
@@ -238,6 +251,7 @@ export default function Today() {
         )}
       </Sheet>
       <QueueSheet open={queueOpen} onClose={() => setQueueOpen(false)} />
+      <MyDetails open={detailsOpen} me={data?.technician ?? null} onClose={() => setDetailsOpen(false)} onSaved={() => void reload()} />
     </main>
   );
 }

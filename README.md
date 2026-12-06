@@ -10,8 +10,8 @@ A technician says one sentence in Telugu, Hindi, English or a mix. A Gemini Live
 
 Discounts, warranty claims and big bills go to a supervisor, and their decision is spoken back to the technician. With no signal, notes queue on the phone and sync later. Every job shows what it cost to process.
 
-**Live demo:** https://fieldnote-production-8567c5c5.up.railway.app
-**Supervisor console:** https://fieldnote-production-8567c5c5.up.railway.app/supervisor (PIN **2041**)
+**Live demo:** https://fieldnote.up.railway.app
+**Supervisor console:** https://fieldnote.up.railway.app/supervisor (PIN **2041**)
 
 Use Chrome on Android for the best results, and allow the microphone and camera. On a laptop, open the supervisor console next to a phone running the technician app.
 

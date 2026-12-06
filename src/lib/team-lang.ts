@@ -13,3 +13,23 @@ export async function supervisorLanguage(store: DataStore) {
   const d = await store.get<{ language?: string }>("settings", "supervisor");
   return d?.language && langByCode(d.language) ? d.language : "te";
 }
+
+export interface SupervisorProfile {
+  name: string;
+  phone: string;
+  language: string;
+}
+
+/** The supervisor's own details, shown on the Team page and to technicians. */
+export async function supervisorProfile(store: DataStore): Promise<SupervisorProfile> {
+  const d = await store.get<{ language?: string; name?: string; phone?: string }>("settings", "supervisor");
+  return { name: d?.name?.trim() || "Supervisor", phone: d?.phone ?? "", language: d?.language && langByCode(d.language) ? d.language : "te" };
+}
+
+/** Change some of the supervisor's details, keeping the rest. */
+export async function setSupervisorProfile(store: DataStore, patch: Partial<SupervisorProfile>) {
+  const cur = (await store.get<Record<string, unknown>>("settings", "supervisor")) ?? {};
+  const next = { ...cur, ...Object.fromEntries(Object.entries(patch).filter(([, v]) => v !== undefined)) };
+  await store.set("settings", "supervisor", next as never);
+  return supervisorProfile(store);
+}
