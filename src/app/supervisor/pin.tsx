@@ -1,6 +1,8 @@
 "use client";
 
 import { LogoMark } from "@/components/Logo";
+import { OneTimeCode } from "@/components/OneTimeCode";
+import { haptic } from "@/lib/haptics";
 import { createContext, useContext, useEffect, useState } from "react";
 
 const PinCtx = createContext<string>("");
@@ -10,7 +12,6 @@ export const pinHeaders = (pin: string) => ({ "x-supervisor-pin": pin, "content-
 /** Demo-only gate: a 4-digit PIN kept for this browser session. */
 export function PinGate({ children }: { children: React.ReactNode }) {
   const [pin, setPin] = useState<string | null>(null);
-  const [input, setInput] = useState("");
   const [err, setErr] = useState("");
 
   useEffect(() => {
@@ -19,13 +20,22 @@ export function PinGate({ children }: { children: React.ReactNode }) {
     setPin(sessionStorage.getItem("fieldnote:pin") ?? "");
   }, []);
 
+  /* The code row asks; the server answers. A right PIN lets the
+     row fuse into "Verified" before the dashboard replaces it. */
   const tryPin = async (p: string) => {
-    const r = await fetch("/api/approvals", { headers: pinHeaders(p) });
-    if (r.ok) {
-      sessionStorage.setItem("fieldnote:pin", p);
-      setPin(p);
+    const r = await fetch("/api/approvals", { headers: pinHeaders(p) }).catch(() => null);
+    if (r?.ok) {
       setErr("");
-    } else setErr("Wrong PIN");
+      haptic("success");
+      setTimeout(() => {
+        sessionStorage.setItem("fieldnote:pin", p);
+        setPin(p);
+      }, 1600);
+      return true;
+    }
+    haptic("error");
+    setErr(r ? "Wrong PIN. Try again." : "Couldn't check the PIN. Check your connection.");
+    return false;
   };
 
   if (pin === null) return null;
@@ -37,25 +47,12 @@ export function PinGate({ children }: { children: React.ReactNode }) {
         </p>
         <h1 className="-mt-2 text-[34px] font-semibold tracking-[-0.045em]">Supervisor</h1>
         <p className="text-sm text-muted">Enter the 4-digit PIN from the README.</p>
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            void tryPin(input);
-          }}
-          className="flex gap-2"
-        >
-          <input
-            inputMode="numeric"
-            autoFocus
-            maxLength={4}
-            value={input}
-            onChange={(e) => setInput(e.target.value.replace(/\D/g, ""))}
-            className="glass-strong min-h-14 w-0 min-w-0 flex-1 rounded-full px-4 text-center text-2xl tracking-[0.5em] outline-signal"
-            aria-label="PIN"
-          />
-          <button className="min-h-14 shrink-0 rounded-full bg-gradient-to-b from-[#4A82FF] to-signal px-6 font-semibold text-white shadow-[0_12px_28px_-10px_rgba(51,112,247,0.75)]">Open</button>
-        </form>
-        {err && <p className="text-sm text-danger">{err}</p>}
+        <div className="mt-2 flex justify-start">
+          <OneTimeCode length={4} onComplete={tryPin} autoFocus label="Supervisor PIN" />
+        </div>
+        <p className="min-h-5 text-sm text-danger" role="status" aria-live="polite">
+          {err}
+        </p>
       </main>
     );
   return <PinCtx.Provider value={pin}>{children}</PinCtx.Provider>;
