@@ -148,8 +148,9 @@ export function VideoPlayer({ src, title = "the demo", poster, rounded = "rounde
     wake();
   };
 
-  // On the page the bar sits under the video (never over its subtitles); in full screen it floats and hides.
+  // The glass bar appears only once the video has been played; while playing it hides when the pointer rests.
   const shown = !playing || !idle || drag;
+  const bar = started && shown;
   const p = dur ? t / dur : 0;
 
   return (
@@ -204,7 +205,7 @@ export function VideoPlayer({ src, title = "the demo", poster, rounded = "rounde
 
       {/* The bar */}
       <div
-        className={`absolute inset-x-2 bottom-2 rounded-[20px] border border-white/20 bg-black/25 px-1.5 py-1 shadow-[0_10px_30px_-10px_rgba(0,0,0,0.5),inset_0_1px_0_rgba(255,255,255,0.18)] backdrop-blur-2xl backdrop-saturate-150 transition-all duration-300 md:inset-x-4 md:bottom-4 md:px-2.5 ${full ? "md:inset-x-8 md:bottom-8" : ""} ${shown ? "translate-y-0 opacity-100" : "translate-y-2 opacity-0"}`}
+        className={`absolute inset-x-2 bottom-2 rounded-[20px] border border-white/20 bg-black/25 px-1.5 py-1 shadow-[0_10px_30px_-10px_rgba(0,0,0,0.5),inset_0_1px_0_rgba(255,255,255,0.18)] backdrop-blur-2xl backdrop-saturate-150 transition-all duration-300 md:inset-x-4 md:bottom-4 md:px-2.5 ${full ? "md:inset-x-8 md:bottom-8" : ""} ${bar ? "translate-y-0 opacity-100" : "translate-y-2 opacity-0"} ${started ? "" : "pointer-events-none"}`}
       >
         <div className="flex items-center gap-1 md:gap-2">
           <button type="button" onClick={toggle} aria-label={playing ? "Pause" : "Play"} className={btn}>

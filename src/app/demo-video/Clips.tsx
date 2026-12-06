@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs";
 import path from "node:path";
 import Image from "next/image";
+import { media } from "./media";
 import { VideoPlayer } from "./VideoPlayer";
 
 /** Each feature from the video, on its own. A clip shows once its file is in public/clips. */
@@ -36,7 +37,7 @@ export function Clips() {
   const ready = CLIPS.filter((c) => has(c.still ? `${c.file}.jpg` : `${c.file}.mp4`));
   if (!ready.length) return null;
   return (
-    <section className="mt-16" aria-labelledby="clips">
+    <section id="features" className="mt-16 scroll-mt-24" aria-labelledby="clips">
       <h2 id="clips" className="text-[24px] font-semibold tracking-[-0.02em] text-ink md:text-[28px]">
         More in the app
       </h2>
@@ -47,7 +48,7 @@ export function Clips() {
             {c.still ? (
               <Image src={`/clips/${c.file}.jpg`} alt={c.title} width={1920} height={1080} className="aspect-video w-full object-cover" />
             ) : (
-              <VideoPlayer src={`/clips/${c.file}.mp4`} poster={has(`${c.file}.jpg`) ? `/clips/${c.file}.jpg` : undefined} title={c.title} rounded="rounded-none" />
+              <VideoPlayer src={media(`/clips/${c.file}.mp4`)} poster={has(`${c.file}.jpg`) ? media(`/clips/${c.file}.jpg`) : undefined} title={c.title} rounded="rounded-none" />
             )}
             <div className="p-5">
               <h3 className="text-[18px] font-semibold text-ink">{c.title}</h3>

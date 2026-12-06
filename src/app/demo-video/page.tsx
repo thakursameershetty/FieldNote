@@ -1,8 +1,12 @@
 import { existsSync } from "node:fs";
 import path from "node:path";
 import type { Metadata } from "next";
+import { ChevronRight, LayoutDashboard, Smartphone } from "lucide-react";
 import Link from "next/link";
 import { Clips } from "./Clips";
+import { Dock } from "./Dock";
+import { media } from "./media";
+import { Nav } from "./Nav";
 import { ScrollStory } from "./ScrollStory";
 import { ScrollPill, VideoPlayer } from "./VideoPlayer";
 import { Problem, Workflow } from "./Story";
@@ -43,11 +47,36 @@ const MODELS = [
 
 
 
+const TRY = [
+  {
+    href: "/",
+    Icon: Smartphone,
+    kicker: "On a phone",
+    title: "Technician app",
+    body: "Pick who you are, tap a job and describe the repair in Telugu, Hindi or English. FieldNote fills the job and the bill.",
+    tags: ["Chrome", "Allow the mic", "Any language"],
+    card: "bg-gradient-to-br from-[#3b74f6] to-[#1d4fd8] text-white",
+    glow: "bg-white/25",
+  },
+  {
+    href: "/supervisor",
+    Icon: LayoutDashboard,
+    kicker: "On a laptop",
+    title: "Supervisor console",
+    body: "Approve requests from a summary in your language, talk to the team across languages and add to bills.",
+    tags: ["Demo PIN 2041", "Approvals", "Hindi ⇄ Telugu"],
+    card: "bg-gradient-to-br from-[#22232b] to-[#0f1017] text-white",
+    glow: "bg-[#5b8cff]/30",
+  },
+];
+
 /** The demo video for the hackathon submission, with links to try the app. */
 export default function DemoVideo() {
   const ready = existsSync(path.join(process.cwd(), "public", FILE));
   return (
-    <main className="mx-auto flex min-h-dvh max-w-6xl flex-col px-5 py-10">
+    <>
+    <Nav pdf={media("/fieldnote-deck.pdf")} pptx={media("/fieldnote-deck.pptx")} />
+    <main id="video" className="mx-auto flex min-h-dvh max-w-6xl flex-col px-5 pb-10 pt-24">
       <p className="text-[13px] font-semibold uppercase tracking-[0.08em] text-signal">Build with Google Gemini · Team Cookie</p>
       <h1 className="mt-2 text-[32px] font-semibold leading-tight tracking-[-0.03em] text-ink md:text-[44px]">FieldNote</h1>
       <p className="mt-2 max-w-2xl text-[17px] text-muted">
@@ -57,7 +86,7 @@ export default function DemoVideo() {
 
       <div data-main-video className="mt-7 rounded-[24px] shadow-[0_30px_60px_-30px_rgba(15,15,23,0.6)]">
         {ready ? (
-          <VideoPlayer src={`/${FILE}`} />
+          <VideoPlayer src={media(`/${FILE}`)} />
         ) : (
           <div className="grid aspect-video w-full place-items-center rounded-[24px] bg-ink px-6 text-center text-white/80">
             <div>
@@ -81,8 +110,8 @@ export default function DemoVideo() {
 
       <Clips />
 
-      <section className="mt-14" aria-labelledby="models">
-        <h2 id="models" className="text-[24px] font-semibold tracking-[-0.02em] text-ink md:text-[28px]">
+      <section id="models" className="mt-14 scroll-mt-24" aria-labelledby="models-h">
+        <h2 id="models-h" className="text-[24px] font-semibold tracking-[-0.02em] text-ink md:text-[28px]">
           The two Gemini models, in detail
         </h2>
         <div className="mt-5 grid gap-3 md:grid-cols-2">
@@ -105,17 +134,39 @@ export default function DemoVideo() {
 
       </section>
 
-      <h2 className="mt-12 text-[24px] font-semibold tracking-[-0.02em] text-ink md:text-[28px]">Try it</h2>
-      <div className="mt-4 grid gap-3 md:grid-cols-2">
-        <Link href="/" className="rounded-[20px] border border-ink/[0.08] bg-white p-5 transition hover:border-signal/40">
-          <p className="text-[16px] font-semibold text-ink">Technician app →</p>
-          <p className="mt-1 text-[14px] text-muted">Open on a phone in Chrome and allow the mic. Pick who you are, tap a job and describe the repair in any language.</p>
-        </Link>
-        <Link href="/supervisor" className="rounded-[20px] border border-ink/[0.08] bg-white p-5 transition hover:border-signal/40">
-          <p className="text-[16px] font-semibold text-ink">Supervisor console →</p>
-          <p className="mt-1 text-[14px] text-muted">Demo PIN 2041. Approve requests, chat across languages, add to bills.</p>
-        </Link>
+      <h2 id="try" className="mt-12 scroll-mt-24 text-[24px] font-semibold tracking-[-0.02em] text-ink md:text-[28px]">Try it</h2>
+      <div className="mt-5 grid gap-4 md:grid-cols-2">
+        {TRY.map((t) => (
+          <Link
+            key={t.href}
+            href={t.href}
+            className={`group relative flex flex-col overflow-hidden rounded-[26px] p-6 shadow-[0_24px_50px_-28px_rgba(15,15,23,0.55)] transition duration-300 hover:-translate-y-0.5 md:p-7 ${t.card}`}
+          >
+            <span aria-hidden className={`pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full blur-3xl ${t.glow}`} />
+            <div className="relative flex items-start justify-between gap-4">
+              <span className="grid h-12 w-12 place-items-center rounded-[14px] bg-white/15 ring-1 ring-white/25">
+                <t.Icon className="h-6 w-6" aria-hidden />
+              </span>
+              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white text-ink transition duration-300 group-hover:translate-x-1">
+                <ChevronRight className="h-5 w-5" strokeWidth={2.4} aria-hidden />
+              </span>
+            </div>
+            <p className="relative mt-6 text-[13px] font-semibold uppercase tracking-[0.08em] text-white/70">{t.kicker}</p>
+            <p className="relative mt-1 text-[24px] font-semibold tracking-[-0.02em]">{t.title}</p>
+            <p className="relative mt-2 max-w-md text-[15px] leading-relaxed text-white/80">{t.body}</p>
+            <div className="relative mt-5 flex flex-wrap gap-2">
+              {t.tags.map((g) => (
+                <span key={g} className="rounded-full bg-white/12 px-3 py-1 text-[12px] font-medium text-white/90 ring-1 ring-white/20">
+                  {g}
+                </span>
+              ))}
+            </div>
+          </Link>
+        ))}
       </div>
+
+      <Dock />
     </main>
+    </>
   );
 }
