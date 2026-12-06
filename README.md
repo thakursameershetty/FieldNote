@@ -21,7 +21,7 @@ Use Chrome on Android for the best results, and allow the microphone and camera.
 - **Voice close-out.** Describe the repair in your own words. The agent matches the parts (with English, Telugu and Hindi names), prices the bill, reads it back, and closes the job on "yes". You can cut in at any point to change something.
 - **Camera help.** Turn on the camera during a call. The agent watches as you work: it reads model plates, spots the part you are holding, and speaks up when something looks wrong. One switch changes it from guiding as you work to answering only when asked.
 - **Asks the supervisor for you.** When the agent needs a decision it cannot make, it sends the question with a camera picture into the supervisor's chat. It never claims to have sent something it did not.
-- **Photos and videos to the supervisor.** Send up to 6 photos or short videos (15 MB each) with a note, then carry on working. AI describes what the pictures show for the supervisor, in their language.
+- **Photos and videos to the supervisor.** Send up to 6 photos or short videos (15 MB each) with a note, then carry on working. AI describes what the pictures show for the supervisor, in their language. The files are stored in Cloudflare R2.
 - **Walkie-talkie.** Hold to talk to the supervisor. Messages are transcribed, translated into the listener's language, and can be played in a voice in that language.
 - **Works offline.** Voice notes are saved on the phone with no signal. When the signal returns they turn into a priced draft that closes with one tap.
 - **Mobile-first.** Installs to the home screen as an app (PWA), runs full screen, and gives haptic feedback on key actions.
@@ -81,12 +81,13 @@ offline: WAV note in IndexedDB ──later──▶   /api/process-note → same
 - **Two-step writes.** `propose_close_out` prices the bill, checks the guardrails and writes only a draft. The guardrails are: discount over 5%, warranty, bill over ₹5,000, and out of stock. `commit_close_out` then updates the job, toolbox stock, stock ledger and invoice together, keyed to the draft, so a repeat returns the first result instead of writing twice.
 - **Talking to the supervisor.** `request_approval` handles billing decisions and `ask_supervisor` handles everything else. Both post into the supervisor's chat with the job context and a camera picture. The agent is only allowed to say it has asked once one of these calls succeeds.
 - **Languages.** Messages, photo descriptions and call summaries are translated into the listener's language with Gemini. Spoken versions use Gemini text-to-speech in a voice distinct from the agent's.
+- **File storage.** Photos, videos, camera frames and voice recordings go to a Cloudflare R2 bucket over its S3-compatible API (signed with `aws4fetch`), so they survive restarts and redeploys. Job records, chats and stock live in the data store. If R2 is not configured or cannot be reached, files are kept in the data store instead, and reads check both, so nothing is lost.
 - **Offline.** The phone counts as offline when the browser reports no connection, two health checks fail, or Offline mode is on. Notes are recorded as 16 kHz WAV and kept in IndexedDB (Dexie) with an outbox. The sync worker retries with a 2 s → 60 s backoff and marks items *Needs review* after 5 failures.
 - **Cost per job.** The phone meters audio seconds in and out and reads text and tool tokens from the Live usage data. The server prices each job with the formula in `src/lib/economics.ts`. Rates and the exchange rate can be edited.
 
 ## Built with
 
-Next.js 16 (App Router) · React · TypeScript · Tailwind CSS v4 · Gemini Live API (`gemini-3.8-live`) · Gemini 3.5 Flash / Flash-Lite · Gemini TTS · zod · Dexie (IndexedDB) · Firestore (optional) · deployed on Railway (Docker), with a Cloud Run script included.
+Next.js 16 (App Router) · React · TypeScript · Tailwind CSS v4 · Gemini Live API (`gemini-3.8-live`) · Gemini 3.5 Flash / Flash-Lite · Gemini TTS · zod · Dexie (IndexedDB) · Cloudflare R2 (files) · Firestore (optional) · deployed on Railway (Docker), with a Cloud Run script included.
 
 ## Run locally
 
@@ -111,7 +112,14 @@ A phone needs HTTPS for the microphone and camera. To test on your own phone, ru
 
 ## Deploy
 
-**Railway (the live demo):** install the Railway CLI, then run `railway init`, set the variables above (`DATA_BACKEND=memory`), and run `railway up`. Railway builds the included `Dockerfile` (Next.js standalone output).
+**Cloudflare R2 (files):**
+1. In the Cloudflare dashboard, open **R2 Object Storage** and create a bucket, for example `fieldnote-media`.
+2. Open **Manage API tokens**, then **Create API token**, with **Object Read & Write** on that bucket only.
+3. Set `R2_ACCOUNT_ID` (shown on the R2 overview, also part of the S3 endpoint `https://<account-id>.r2.cloudflarestorage.com`), `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` and `R2_BUCKET`.
+
+Keep the API token itself: the S3 access keys are tied to it. Deleting the token stops the keys working. The bucket stays private: files are served through the app's own routes (`/api/messages/:id/media/:n`, `/api/snapshots/:id`), never from a public bucket URL.
+
+**Railway (the live demo):** install the Railway CLI, then run `railway init`, set the variables above (`DATA_BACKEND=memory`, plus the four `R2_` variables), and run `railway up`. Railway builds the included `Dockerfile` (Next.js standalone output).
 
 **Cloud Run with Firestore:**
 
@@ -137,6 +145,7 @@ The script:
 - `src/lib/bill-reader.ts`, `src/lib/approval-summary.ts`: supplier bill reading and call summaries.
 - `src/lib/offline/*`: connection checks, the IndexedDB queue and the sync worker.
 - `src/lib/store/*`: the data store, with in-memory and Firestore versions.
+- `src/lib/blobs.ts`: file storage (Cloudflare R2, falling back to the data store).
 - `seed/demo.json`: demo technicians, toolboxes, jobs, parts and prices.
 - `docs/PRD.md`: product requirements.
 
