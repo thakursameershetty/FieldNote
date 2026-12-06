@@ -25,6 +25,7 @@ import { LanguageSheet, useSupervisorLang } from "../lang";
 import { inLocation, useLocations } from "../location";
 import { pinHeaders, usePin } from "../pin";
 import { Avatar, Page, PageHeader, TalkAvatar, useTalk } from "../ui";
+import { matchesAll, SearchBar, searchWords } from "@/components/SearchBar";
 
 interface TeamMember {
   id: string;
@@ -73,6 +74,7 @@ export default function Team() {
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<TeamMember | null>(null);
   const [editingMe, setEditingMe] = useState(false);
+  const [query, setQuery] = useState("");
   const me = useSupervisorMe();
   const { data: boxData } = usePoll<{ toolboxes: ToolboxSummary[] }>(`/api/toolbox?team=${encodeURIComponent(location)}`, 5000, { headers: pinHeaders(pin) });
   const boxes = boxData?.toolboxes ?? [];
@@ -108,6 +110,10 @@ export default function Team() {
   const onJob = members.filter(
     (m) => m.job && m.job.status !== "assigned",
   ).length;
+  const words = searchWords(query);
+  const contacts = members.filter((t) =>
+    matchesAll(words, t.name, t.phone, t.team, t.toolbox, ...t.languages.map(langName), t.job && `#${t.job.number}`, t.job?.customer, t.job?.appliance, t.job?.area),
+  );
   const lastFrom = (id: string) =>
     [...messages].reverse().find((m) => m.technicianId === id);
   const recent = messages.slice(-3).reverse();
@@ -266,9 +272,10 @@ export default function Team() {
       </GlassCard>
 
       {/* Contacts */}
-      <h2 className="mb-2 mt-8 px-1 text-[13px] font-semibold text-muted">
-        Contacts
-      </h2>
+      <div className="mb-2 mt-8 flex flex-col gap-2 px-1 sm:flex-row sm:items-center sm:justify-between">
+        <h2 className="text-[13px] font-semibold text-muted">Contacts</h2>
+        <SearchBar className="sm:w-80" value={query} onChange={setQuery} placeholder="Search name, phone, job, toolbox" label="Search contacts" />
+      </div>
       <GlassCard className="divide-y divide-ink/[0.05] px-2">
         <div className="flex items-center gap-1">
           <div className="flex min-w-0 flex-1 items-center gap-3 px-2.5 py-3">
@@ -290,7 +297,10 @@ export default function Team() {
         {!members.length && (
           <p className="p-5 text-center text-sm text-muted">Loading team…</p>
         )}
-        {members.map((t) => {
+        {members.length > 0 && !contacts.length && (
+          <p className="p-5 text-center text-sm text-muted">No one matches “{query.trim()}”.</p>
+        )}
+        {contacts.map((t) => {
           const [statusText, statusCls] = t.job
             ? (STATUS[t.job.status] ?? ["On a job", "bg-pastel text-signal"])
             : ["Free", "bg-done-bg text-done"];

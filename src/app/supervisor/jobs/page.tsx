@@ -19,6 +19,7 @@ import { cn } from "@/lib/utils";
 import { inLocation, locationLabel, useLocations } from "../location";
 import { pinHeaders, usePin } from "../pin";
 import { Avatar, Page, PageHeader } from "../ui";
+import { matchesAll, SearchBar, searchWords } from "@/components/SearchBar";
 
 interface BoardJob {
   id: string;
@@ -99,6 +100,7 @@ export default function Jobs() {
   const [review, setReview] = useState<{ transcript: string; drafts: Draft[] } | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [filter, setFilter] = useState<Filter>("all");
+  const [query, setQuery] = useState("");
 
   const { location } = useLocations();
   const everyone = data?.technicians ?? [];
@@ -106,9 +108,14 @@ export default function Jobs() {
   const techs = everyone.filter((t) => inLocation(location, t.team));
   const here = new Set(techs.map((t) => t.id));
   const jobs = (data?.jobs ?? []).filter((j) => location === "all" || [j.technicianId, ...(j.crew ?? [])].some((id) => here.has(id)));
-  const open = jobs.filter((j) => j.status !== "closed");
-  const done = jobs.filter((j) => j.status === "closed");
   const nameOf = (id: string) => everyone.find((t) => t.id === id)?.name ?? "someone";
+  // Search: customer, problem, job number, appliance, area or who's on it.
+  const words = searchWords(query);
+  const found = (j: BoardJob) =>
+    matchesAll(words, j.customer?.name, j.complaint, `#${j.number}`, j.appliance.brand, j.appliance.label, j.appliance.model, j.area, ...[j.technicianId, ...(j.crew ?? [])].map(nameOf));
+  const allOpen = jobs.filter((j) => j.status !== "closed");
+  const open = allOpen.filter(found);
+  const done = jobs.filter((j) => j.status === "closed" && found(j));
 
   const flash = (text: string) => {
     setNotice(text);
@@ -164,13 +171,13 @@ export default function Jobs() {
     }))
     .sort((a, b) => b.jobs.length - a.jobs.length || b.open - a.open || a.t.name.localeCompare(b.t.name));
   const busy = groups.filter((g) => g.jobs.length);
-  const free = filter === "all" ? groups.filter((g) => !g.open) : [];
+  const free = filter === "all" && !words.length ? groups.filter((g) => !g.open) : [];
 
   return (
     <Page wide>
       <PageHeader
         title="Jobs"
-        sub={`${location === "all" ? "" : `${locationLabel(location)} · `}${open.length} open · ${done.length} done`}
+        sub={`${location === "all" ? "" : `${locationLabel(location)} · `}${allOpen.length} open · ${jobs.length - allOpen.length} done`}
         actions={
           <button
             type="button"
@@ -217,8 +224,10 @@ export default function Jobs() {
         )}
       </AnimatePresence>
 
+      <SearchBar className="mt-6" value={query} onChange={setQuery} placeholder="Search customer, job #, appliance, area, technician" label="Search jobs" />
+
       {/* Filters */}
-      <div role="tablist" aria-label="Show" className="mt-6 flex gap-2 overflow-x-auto pb-1">
+      <div role="tablist" aria-label="Show" className="mt-3 flex gap-2 overflow-x-auto pb-1">
         {FILTERS.map((f) => {
           const count = open.filter(f.match).length;
           const on = filter === f.id;
@@ -246,7 +255,7 @@ export default function Jobs() {
       {!data && <GlassCard className="mt-4 p-6 text-center text-sm text-muted">Loading jobs…</GlassCard>}
       {data && !busy.length && (
         <GlassCard className="mt-4 p-6 text-center text-sm text-muted">
-          {filter === "all" ? "No open jobs. Say or type one above." : "Nothing here right now."}
+          {words.length ? `No jobs match “${query.trim()}”.` : filter === "all" ? "No open jobs. Say or type one above." : "Nothing here right now."}
         </GlassCard>
       )}
 

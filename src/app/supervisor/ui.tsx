@@ -14,6 +14,7 @@ import { langByCode } from "@/lib/languages";
 import { LanguageSheet, useSupervisorLang } from "./lang";
 import { LocationSheet, locationLabel, useLocations } from "./location";
 import { pinHeaders, usePin } from "./pin";
+import { isBroadcast } from "@/lib/broadcast";
 
 export function useResetDemo() {
   const pin = usePin();
@@ -134,7 +135,8 @@ const TONES = [
   "from-[#B08CFF] to-[#7A5AF0]",
   "from-[#FF8FB8] to-[#E2558C]",
 ];
-export const toneFor = (id: string) => (id === "all" ? "from-[#2E3448] to-[#0F0F17]" : TONES[[...id].reduce((s, c) => s + c.charCodeAt(0), 0) % TONES.length]);
+/** Broadcasts (everyone, or everyone at one location) are always black with a star; people get a colour of their own. */
+export const toneFor = (id: string) => (isBroadcast(id) ? "from-[#2E3448] to-[#0F0F17]" : TONES[[...id].reduce((s, c) => s + c.charCodeAt(0), 0) % TONES.length]);
 
 export function Avatar({ id, name, size = 48, className }: { id: string; name: string; size?: number; className?: string }) {
   return (
@@ -143,7 +145,7 @@ export function Avatar({ id, name, size = 48, className }: { id: string; name: s
       style={{ width: size, height: size, fontSize: Math.round(size * 0.38) }}
       aria-hidden
     >
-      {id === "all" ? "★" : name.slice(0, 1)}
+      {isBroadcast(id) ? "★" : name.slice(0, 1)}
     </span>
   );
 }

@@ -31,6 +31,7 @@ import { useSupervisorLang } from "./lang";
 import { inLocation, teamLabel, useLocations } from "./location";
 import { pinHeaders, usePin } from "./pin";
 import { Avatar, PageHeader, TalkAvatar, type TalkTarget, useTalk } from "./ui";
+import { SearchBar, searchWords } from "@/components/SearchBar";
 
 interface BoardJob {
   id: string;
@@ -443,7 +444,7 @@ export function Chats() {
   const open = (id: string | null) =>
     router.push(id ? `/supervisor?c=${id}` : "/supervisor", { scroll: false });
   // Search: every word must appear somewhere in the chat (name, jobs, customers, what was said).
-  const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const words = searchWords(query);
   const matches = (c: Convo) => {
     if (!words.length) return true;
     const hay = [
@@ -532,29 +533,7 @@ export function Chats() {
 
         {/* Search */}
         <div className="mt-3 px-4 md:px-5">
-          <label className="flex min-h-11 items-center gap-2 rounded-full bg-mist px-3.5 text-muted focus-within:bg-white focus-within:ring-2 focus-within:ring-signal/30">
-            <svg aria-hidden width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <circle cx="11" cy="11" r="7" />
-              <path d="m20 20-3.5-3.5" />
-            </svg>
-            <input
-              type="search"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              onKeyDown={(e) => e.key === "Escape" && setQuery("")}
-              placeholder="Search names, jobs, messages"
-              aria-label="Search chats"
-              className="min-w-0 flex-1 bg-transparent text-[15px] text-ink outline-none placeholder:text-muted [&::-webkit-search-cancel-button]:hidden"
-              autoComplete="off"
-            />
-            {query && (
-              <button type="button" onClick={() => setQuery("")} aria-label="Clear search" className="grid h-7 w-7 place-items-center rounded-full bg-ink/10 text-ink/60">
-                <svg aria-hidden width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
-                  <path d="M18 6 6 18M6 6l12 12" />
-                </svg>
-              </button>
-            )}
-          </label>
+          <SearchBar value={query} onChange={setQuery} placeholder="Search names, jobs, messages" label="Search chats" />
         </div>
 
         <div className="mt-3 flex gap-2 px-4 md:px-5" role="tablist">

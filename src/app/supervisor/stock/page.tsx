@@ -14,6 +14,7 @@ import { locationLabel, useLocations } from "../location";
 import { pinHeaders, usePin } from "../pin";
 import { Page, PageHeader } from "../ui";
 import { AddPartsSheet, NewPartSheet, NewToolboxSheet, PriceSheet } from "./forms";
+import { matchesAll, SearchBar, searchWords } from "@/components/SearchBar";
 
 type Combined = Awaited<ReturnType<typeof combinedView>>;
 type Box = Combined["toolboxes"][number];
@@ -53,6 +54,7 @@ function Toolboxes() {
   const [sheet, setSheet] = useState<null | "add" | "part" | "box">(null);
   const [pricing, setPricing] = useState<ToolboxPart | null>(null);
   const [filter, setFilter] = useState<Filter>("all");
+  const [query, setQuery] = useState("");
   const [notice, setNotice] = useState<string | null>(null);
 
   const boxes = data?.toolboxes ?? [];
@@ -72,7 +74,12 @@ function Toolboxes() {
     void team.reload();
   };
 
-  const parts = (v?.parts ?? []).filter((p) => (filter === "restock" ? p.state !== "ok" : filter === "jobs" ? p.forJobs.length > 0 : true));
+  // Search: part name, short name, code, appliance, or a job it's for.
+  const words = searchWords(query);
+  const APPL: Record<string, string> = { ac: "AC air conditioner", refrigerator: "fridge refrigerator", washing_machine: "washing machine washer" };
+  const parts = (v?.parts ?? [])
+    .filter((p) => (filter === "restock" ? p.state !== "ok" : filter === "jobs" ? p.forJobs.length > 0 : true))
+    .filter((p) => matchesAll(words, p.name, p.short, p.sku, APPL[p.appliance], ...p.forJobs.map((j) => `#${j.number}`)));
   const counts = {
     all: v?.parts.length ?? 0,
     restock: v?.parts.filter((p) => p.state !== "ok").length ?? 0,
@@ -168,6 +175,7 @@ function Toolboxes() {
             <section className="min-w-0 rounded-[24px] border border-ink/[0.06] bg-white shadow-[0_18px_40px_-32px_rgba(15,15,23,0.4)]">
               <div className="flex flex-wrap items-center justify-between gap-3 px-5 pt-4 pb-3">
                 <h2 className="text-[16px] font-semibold tracking-[-0.01em]">Stock</h2>
+                <SearchBar className="order-last w-full md:order-none md:w-auto md:flex-1 md:max-w-xs" value={query} onChange={setQuery} placeholder="Search parts" label="Search parts" />
                 <div className="flex gap-1 rounded-full bg-mist p-1" role="tablist" aria-label="Show">
                   {(
                     [
@@ -189,6 +197,7 @@ function Toolboxes() {
                   ))}
                 </div>
               </div>
+              {words.length > 0 && !parts.length && <p className="px-5 pb-4 text-sm text-muted">No parts match “{query.trim()}”.</p>}
               {current ? <SingleTable parts={parts} onPart={setPricing} /> : <MatrixTable parts={parts} boxes={boxes} onBox={pick} onPart={setPricing} />}
               <p className="border-t border-ink/[0.06] px-5 py-3 text-[12px] text-muted">
                 Tap a part to change its price.{current ? "" : " Tap a column to see that store room or toolbox alone."}
