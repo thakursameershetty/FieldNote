@@ -123,6 +123,16 @@ body {
   .no-print {
     display: none !important;
   }
+  /* A one-page invoice stays one page: no full-screen heights or floating layers on paper. */
+  html,
+  body {
+    height: auto !important;
+    min-height: 0 !important;
+  }
+  body > .fixed,
+  body > [aria-hidden].fixed {
+    display: none !important;
+  }
   html,
   body {
     background: white;

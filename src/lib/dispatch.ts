@@ -4,7 +4,7 @@ import { generateWithFallback } from "./gemini";
 import { fastModel, noteModel } from "./live-config";
 import { getStore } from "./store";
 import { crewOf, onJob } from "./crew";
-import type { ApplianceType, CatalogueItem, Customer, Job, Technician, Toolbox } from "./types";
+import type { ApplianceType, CatalogueItem, Customer, Invoice, Job, Technician, Toolbox } from "./types";
 import { logLine, newId, nowIso } from "./util";
 import { listJobs } from "./jobs-list";
 
@@ -37,12 +37,14 @@ function cleanCrew(lead: string, crew: string[] | undefined, techs: Technician[]
 /** Every job, every technician: what the supervisor dispatches from. */
 export async function dispatchBoard() {
   const store = await getStore();
-  const [jobs, techs, customers] = await Promise.all([
+  const [jobs, techs, customers, invoices] = await Promise.all([
     listJobs(store),
     store.list<Technician>("technicians"),
     store.list<Customer>("customers"),
+    store.list<Invoice>("invoices"),
   ]);
   const cust = new Map(customers.map((c) => [c.id, c]));
+  const invOf = new Map(invoices.map((i) => [i.jobId, i]));
   return {
     technicians: techs
       .map((t) => ({ id: t.id, name: t.name, team: t.team, languages: t.languages, openJobs: jobs.filter((j) => onJob(j, t.id) && OPEN.has(j.status)).length }))
@@ -60,7 +62,18 @@ export async function dispatchBoard() {
         createdAt: j.createdAt,
         startedAt: j.startedAt,
         billedAt: j.committedAt ?? j.closedAt,
-        totalInr: j.draft?.totalInr,
+        totalInr: invOf.get(j.id)?.totalInr ?? j.draft?.totalInr,
+        // The bill, for the chat's bill card (open as PDF, share with the customer).
+        invoice: invOf.get(j.id)
+          ? (({ publicToken, totalInr, lineItems, discountInr, status, customerName }) => ({
+              token: publicToken,
+              totalInr,
+              items: lineItems.map((li) => (li.qty > 1 ? `${li.qty} × ${li.label}` : li.label)),
+              discountInr,
+              sent: status === "sent",
+              customerName,
+            }))(invOf.get(j.id)!)
+          : undefined,
         // The task track from camera help (pictures load separately by id).
         findings: j.findings ?? [],
         customer: cust.get(j.customerId) ? { name: cust.get(j.customerId)!.name, isRepeat: cust.get(j.customerId)!.isRepeat } : null,

@@ -3,7 +3,7 @@ import { loadSettings } from "@/lib/closeout";
 import { getStore } from "@/lib/store";
 import type { Invoice } from "@/lib/types";
 import { inr } from "@/lib/util";
-import { PrintButton } from "./PrintButton";
+import { InvoiceActions } from "./PrintButton";
 
 export const metadata = { title: "Invoice · FieldNote", robots: { index: false } };
 
@@ -16,7 +16,10 @@ export default async function InvoicePage({ params }: PageProps<"/i/[token]">) {
   const date = new Date(inv.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
 
   return (
-    <main className="mx-auto min-h-dvh max-w-xl bg-paper px-6 py-8 print:max-w-none print:px-0 print:py-0">
+    <main className="mx-auto min-h-dvh max-w-xl bg-paper px-6 py-8 print:min-h-0 print:max-w-none print:px-0 print:py-0">
+      <div className="mb-6">
+        <InvoiceActions jobNumber={inv.jobNumber} totalText={inr(inv.totalInr)} />
+      </div>
       <header className="flex items-start justify-between gap-4 border-b border-mist pb-5">
         <div>
           <p className="text-xl font-semibold text-signal">{business.name}</p>
@@ -82,7 +85,6 @@ export default async function InvoicePage({ params }: PageProps<"/i/[token]">) {
 
       <footer className="mt-6 flex items-center justify-between text-xs text-muted">
         <span>Prepared by voice with FieldNote · demo invoice, not a tax document</span>
-        <PrintButton />
       </footer>
     </main>
   );
