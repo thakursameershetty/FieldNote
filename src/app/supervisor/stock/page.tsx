@@ -15,6 +15,7 @@ import { pinHeaders, usePin } from "../pin";
 import { Page, PageHeader } from "../ui";
 import { AddPartsSheet, NewPartSheet, NewToolboxSheet, PriceSheet } from "./forms";
 import { matchesAll, SearchBar, searchWords } from "@/components/SearchBar";
+import { Sheet } from "@/components/Sheet";
 
 type Combined = Awaited<ReturnType<typeof combinedView>>;
 type Box = Combined["toolboxes"][number];
@@ -52,6 +53,7 @@ function Toolboxes() {
   const one = usePoll<ToolboxView>(box === "all" ? null : `/api/toolbox?id=${encodeURIComponent(box)}`, 4000, { headers: pinHeaders(pin) });
   const team = usePoll<{ team: { id: string; name: string; team?: string; toolbox?: string | null }[] }>("/api/team", 10_000, { headers: pinHeaders(pin) });
   const [sheet, setSheet] = useState<null | "add" | "part" | "box">(null);
+  const [activityOpen, setActivityOpen] = useState(false);
   const [pricing, setPricing] = useState<ToolboxPart | null>(null);
   const [filter, setFilter] = useState<Filter>("all");
   const [query, setQuery] = useState("");
@@ -171,10 +173,11 @@ function Toolboxes() {
       {v ? (
         <>
           <Stats v={v} single={!!current} />
-          <div className="mt-6 grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
+          <div className="mt-6">
             <section className="min-w-0 rounded-[24px] border border-ink/[0.06] bg-white shadow-[0_18px_40px_-32px_rgba(15,15,23,0.4)]">
               <div className="flex flex-wrap items-center justify-between gap-3 px-5 pt-4 pb-3">
                 <h2 className="text-[16px] font-semibold tracking-[-0.01em]">Stock</h2>
+                <ActivityButton v={v} onClick={() => setActivityOpen(true)} />
                 <SearchBar className="order-last w-full md:order-none md:w-auto md:flex-1 md:max-w-xs" value={query} onChange={setQuery} placeholder="Search parts" label="Search parts" />
                 <div className="flex gap-1 rounded-full bg-mist p-1" role="tablist" aria-label="Show">
                   {(
@@ -203,8 +206,10 @@ function Toolboxes() {
                 Tap a part to change its price.{current ? "" : " Tap a column to see that store room or toolbox alone."}
               </p>
             </section>
-            <ActivityPanel v={v} combined={!current} />
           </div>
+          <Sheet open={activityOpen} onClose={() => setActivityOpen(false)} title="Activity" subtitle={current ? current.name : "Every store room and toolbox"} label="Stock activity">
+            <ActivityPanel v={v} combined={!current} />
+          </Sheet>
         </>
       ) : (
         <p className="py-20 text-center text-[14px] text-muted">Loading stock…</p>
@@ -478,15 +483,41 @@ const moveText = (m: ToolboxMove, combined: boolean) =>
     .filter(Boolean)
     .join(" · ");
 
+/** Opens the activity: parts on hold for bills, then the latest stock changes. */
+function ActivityButton({ v, onClick }: { v: ToolboxView; onClick: () => void }) {
+  const holds = v.parts.reduce((n, p) => n + p.onHold.length, 0);
+  const today = new Date().toDateString();
+  const moves = v.moves.filter((m) => new Date(m.at).toDateString() === today).length;
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-ink/[0.08] bg-white px-3 text-[13px] font-semibold text-ink transition hover:bg-mist md:order-last"
+    >
+      <svg aria-hidden width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+        <path d="M3 3v5h5M12 7v5l3 2" />
+      </svg>
+      Activity
+      {holds > 0 ? (
+        <span className="grid h-5 min-w-5 place-items-center rounded-full bg-offline px-1.5 text-[11px] font-bold text-white" title={`${holds} on hold`}>
+          {holds}
+        </span>
+      ) : moves > 0 ? (
+        <span className="grid h-5 min-w-5 place-items-center rounded-full bg-mist px-1.5 text-[11px] font-bold tabular-nums text-muted">{moves}</span>
+      ) : null}
+    </button>
+  );
+}
+
 /** Bills holding parts, then the latest changes. */
 function ActivityPanel({ v, combined }: { v: ToolboxView; combined: boolean }) {
   const holds = v.parts.flatMap((p) => p.onHold.map((h) => ({ ...h, p })));
   return (
-    <aside className="rounded-[24px] border border-ink/[0.06] bg-white p-5 shadow-[0_18px_40px_-32px_rgba(15,15,23,0.4)] xl:sticky xl:top-6">
-      <h2 className="text-[16px] font-semibold tracking-[-0.01em]">Activity</h2>
+    <div className="min-h-0 overflow-y-auto">
       {holds.length > 0 && (
         <>
-          <p className="mt-4 mb-2 text-[11px] font-semibold tracking-wider text-muted uppercase">On hold</p>
+          <p className="mt-1 mb-2 text-[11px] font-semibold tracking-wider text-muted uppercase">On hold</p>
           <ul className="flex flex-col gap-2">
             {holds.map((h, i) => (
               <li key={`${h.p.sku}-${h.jobNumber}-${i}`} className="flex items-center gap-3 rounded-2xl bg-offline-bg/70 px-3 py-2.5">
@@ -502,7 +533,7 @@ function ActivityPanel({ v, combined }: { v: ToolboxView; combined: boolean }) {
           </ul>
         </>
       )}
-      <p className="mt-4 mb-1 text-[11px] font-semibold tracking-wider text-muted uppercase">Latest</p>
+      <p className="mt-3 mb-1 text-[11px] font-semibold tracking-wider text-muted uppercase">Latest</p>
       {v.moves.length ? (
         <ul className="divide-y divide-ink/[0.05]">
           {v.moves.slice(0, 12).map((m) => (
@@ -526,6 +557,6 @@ function ActivityPanel({ v, combined }: { v: ToolboxView; combined: boolean }) {
       ) : (
         <p className="py-6 text-center text-[13px] text-muted">Nothing used or added yet.</p>
       )}
-    </aside>
+    </div>
   );
 }
