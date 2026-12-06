@@ -137,6 +137,10 @@ body {
 /* No visible scrollbars anywhere: pages, sheets and lists still scroll by touch, wheel and keys. */
 * { scrollbar-width: none; }
 *::-webkit-scrollbar { display: none; width: 0; height: 0; }
+/* No elastic bounce or glow at the end of a scroll, anywhere: the page stops where it ends, and a
+   list or sheet that reaches its end doesn't drag the page behind it (no scroll chaining). This
+   also turns off the browser's pull-to-refresh, which would reload mid-call. */
+html, body, * { overscroll-behavior: none; }
 .no-scrollbar { scrollbar-width: none; }
 .no-scrollbar::-webkit-scrollbar { display: none; }
 

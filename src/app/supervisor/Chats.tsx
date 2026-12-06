@@ -230,6 +230,7 @@ export function Chats() {
   }>("/api/messages", 2000, h);
   const { data: team } = usePoll<{ team: Member[] }>("/api/team", 4000, h);
   const [filter, setFilter] = useState<"all" | "pending">("all");
+  const [query, setQuery] = useState("");
   const { location } = useLocations();
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -404,10 +405,12 @@ export function Chats() {
       last: broadcasts[broadcasts.length - 1],
       jobs: [],
     };
-    // Most recent activity first, like any chat app; a waiting request floats up because it is new.
-    return [...people, everyone].sort((a, b) =>
-      (b.last?.at ?? "").localeCompare(a.last?.at ?? ""),
-    );
+    // The group chat is pinned on top; the people below, most recent activity first like any
+    // chat app (a waiting request floats up because it is new).
+    return [
+      everyone,
+      ...people.sort((a, b) => (b.last?.at ?? "").localeCompare(a.last?.at ?? "")),
+    ];
   }, [board, msgs, aps, team, now, location]);
 
   const asked = params.get("c");
@@ -439,7 +442,29 @@ export function Chats() {
 
   const open = (id: string | null) =>
     router.push(id ? `/supervisor?c=${id}` : "/supervisor", { scroll: false });
-  const list = filter === "pending" ? convos.filter((c) => c.pending) : convos;
+  // Search: every word must appear somewhere in the chat (name, jobs, customers, what was said).
+  const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const matches = (c: Convo) => {
+    if (!words.length) return true;
+    const hay = [
+      c.name,
+      c.status,
+      ...c.jobs.flatMap((j) => [`#${j.number}`, j.customer, j.appliance]),
+      ...c.items.flatMap((i) =>
+        i.kind === "msg"
+          ? [i.m.transcript, i.m.english, ...Object.values(i.m.translations ?? {}), i.m.jobNumber ? `#${i.m.jobNumber}` : ""]
+          : i.kind === "request"
+            ? [i.a.reasonQuote, i.a.summary ?? "", i.a.jobNumber ? `#${i.a.jobNumber}` : ""]
+            : i.kind === "event"
+              ? [i.text]
+              : [i.f.text],
+      ),
+    ]
+      .join(" ")
+      .toLowerCase();
+    return words.every((w) => hay.includes(w));
+  };
+  const list = (filter === "pending" ? convos.filter((c) => c.pending) : convos).filter(matches);
   const pendingTotal = convos.reduce((s, c) => s + c.pending, 0);
 
   return (
@@ -505,6 +530,33 @@ export function Chats() {
           Hold a face to talk. Let go to send.
         </p>
 
+        {/* Search */}
+        <div className="mt-3 px-4 md:px-5">
+          <label className="flex min-h-11 items-center gap-2 rounded-full bg-mist px-3.5 text-muted focus-within:bg-white focus-within:ring-2 focus-within:ring-signal/30">
+            <svg aria-hidden width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <circle cx="11" cy="11" r="7" />
+              <path d="m20 20-3.5-3.5" />
+            </svg>
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={(e) => e.key === "Escape" && setQuery("")}
+              placeholder="Search names, jobs, messages"
+              aria-label="Search chats"
+              className="min-w-0 flex-1 bg-transparent text-[15px] text-ink outline-none placeholder:text-muted [&::-webkit-search-cancel-button]:hidden"
+              autoComplete="off"
+            />
+            {query && (
+              <button type="button" onClick={() => setQuery("")} aria-label="Clear search" className="grid h-7 w-7 place-items-center rounded-full bg-ink/10 text-ink/60">
+                <svg aria-hidden width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
+                  <path d="M18 6 6 18M6 6l12 12" />
+                </svg>
+              </button>
+            )}
+          </label>
+        </div>
+
         <div className="mt-3 flex gap-2 px-4 md:px-5" role="tablist">
           {(
             [
@@ -536,7 +588,9 @@ export function Chats() {
           )}
           {board && !list.length && (
             <li className="px-3 py-6 text-sm text-muted">
-              Nothing waiting on you. New requests show here within 2 seconds.
+              {words.length
+                ? `No chats match “${query.trim()}”.`
+                : "Nothing waiting on you. New requests show here within 2 seconds."}
             </li>
           )}
           {list.map((c) => {
@@ -555,8 +609,16 @@ export function Chats() {
                   <Avatar id={c.id} name={c.name} size={50} />
                   <span className="min-w-0 flex-1 border-b border-ink/[0.05] pb-2.5 pt-0.5">
                     <span className="flex items-baseline justify-between gap-2">
-                      <span className="truncate text-[16px] font-semibold tracking-[-0.01em]">
-                        {c.name}
+                      <span className="flex min-w-0 items-center gap-1.5">
+                        <span className="truncate text-[16px] font-semibold tracking-[-0.01em]">
+                          {c.name}
+                        </span>
+                        {c.id === "all" && (
+                          <svg aria-label="Pinned" role="img" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-muted">
+                            <path d="M12 17v5" />
+                            <path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z" />
+                          </svg>
+                        )}
                       </span>
                       {c.last && (
                         <span

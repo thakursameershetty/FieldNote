@@ -76,7 +76,7 @@ export function Sheet({
                 {aside}
               </div>
             )}
-            <div className="-mx-1.5 mt-2 flex min-h-0 flex-col gap-2 overflow-y-auto overscroll-contain px-1.5 py-1.5 [&>*]:shrink-0">{children}</div>
+            <div className="-mx-1.5 mt-2 flex min-h-0 flex-col gap-2 overflow-y-auto overscroll-none px-1.5 py-1.5 [&>*]:shrink-0">{children}</div>
           </motion.div>
         </motion.div>
       )}

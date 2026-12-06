@@ -111,7 +111,7 @@ export function AddPartsSheet({ open, onClose, box, boxes, onDone }: { open: boo
       title={isStore ? `Add stock to ${box?.name ?? "the store room"}` : `Fill ${box?.name ?? "toolbox"}`}
       subtitle="Pick where they come from, then how many of each"
     >
-      <div className="-mx-1 flex min-h-0 shrink! flex-col gap-3 overflow-y-auto overscroll-contain px-1 pb-1">
+      <div className="-mx-1 flex min-h-0 shrink! flex-col gap-3 overflow-y-auto overscroll-none px-1 pb-1">
         <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="From">
           {[...(room && !isStore ? [room] : []), { id: "new", name: "New stock", kind: undefined }, ...others.filter((b) => b.id !== room?.id || isStore)].map((b) => (
             <button
@@ -221,7 +221,7 @@ export function NewPartSheet({ open, onClose, boxes, onDone }: { open: boolean; 
   };
   return (
     <Sheet open={open} onClose={close} label="New part" title="New part" subtitle="It joins every toolbox's list. Technicians can say it on their next bill.">
-      <div className="-mx-1 flex min-h-0 shrink! flex-col gap-4 overflow-y-auto overscroll-contain px-1 pb-1">
+      <div className="-mx-1 flex min-h-0 shrink! flex-col gap-4 overflow-y-auto overscroll-none px-1 pb-1">
         <div>
           <label className={label} htmlFor="np-name">
             Name
@@ -341,7 +341,7 @@ export function NewToolboxSheet({
   };
   return (
     <Sheet open={open} onClose={close} label="New toolbox" title="New toolbox" subtitle="Set one up, fill it, and hand it to someone">
-      <div className="-mx-1 flex min-h-0 shrink! flex-col gap-4 overflow-y-auto overscroll-contain px-1 pb-1">
+      <div className="-mx-1 flex min-h-0 shrink! flex-col gap-4 overflow-y-auto overscroll-none px-1 pb-1">
         <div>
           <span className={label}>Location</span>
           <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Location">
