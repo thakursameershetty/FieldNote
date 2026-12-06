@@ -468,7 +468,7 @@ export function MessageBubble({
           dark ? "text-white/45" : "text-muted",
         )}
       >
-        {mine ? "You" : m.from === "supervisor" ? "Supervisor" : m.fromName}
+        {mine ? "You" : m.from === "supervisor" ? (m.fromName && m.fromName !== "Team lead" ? m.fromName : "Supervisor") : m.fromName}
         {showTo && ` → ${broadcast ? toTeam : (toName ?? "")}`}
         {!showTo && broadcast && ` → ${toTeam}`}
         {m.jobNumber ? ` · Job #${m.jobNumber}` : ""}

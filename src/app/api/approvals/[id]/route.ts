@@ -3,6 +3,7 @@ import { z } from "zod";
 import { decideApproval, decisionMessage } from "@/lib/closeout";
 import { checkPin, errorResponse, json } from "@/lib/http";
 import { getStore } from "@/lib/store";
+import { supervisorProfile } from "@/lib/team-lang";
 import type { Approval, Job } from "@/lib/types";
 
 /** The phone polls this while a job waits; once decided it carries the message for the live agent. */
@@ -31,7 +32,7 @@ export async function POST(req: NextRequest, ctx: RouteContext<"/api/approvals/[
   try {
     const { id } = await ctx.params;
     const { decision } = Body.parse(await req.json());
-    const r = await decideApproval(id, decision);
+    const r = await decideApproval(id, decision, (await supervisorProfile(await getStore())).name);
     return json({ ok: true, ...r });
   } catch (e) {
     return errorResponse(e);

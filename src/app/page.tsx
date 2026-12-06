@@ -62,9 +62,14 @@ export default function Today() {
     <main className="mx-auto flex min-h-dvh max-w-md flex-col px-5 pb-10">
       <TopBar
         left={
-          <span className="glass-strong grid h-12 w-12 place-items-center rounded-full text-[17px] font-semibold text-signal">
+          <button
+            type="button"
+            onClick={() => setDetailsOpen(true)}
+            aria-label="My profile"
+            className="glass-strong grid h-12 w-12 place-items-center rounded-full text-[17px] font-semibold text-signal transition active:scale-95"
+          >
             {(data?.technician.name ?? "Ravi").slice(0, 1)}
-          </span>
+          </button>
         }
         center={
           stale ? (
@@ -199,7 +204,7 @@ export default function Today() {
       <Sheet open={menu} onClose={() => setMenu(false)} title={data?.technician.name ?? "Me"} subtitle={[data?.toolbox?.name, data?.technician.team].filter(Boolean).join(" · ") || undefined}>
         <SheetButton
           icon={<Icon icon={SquarePenIcon} size={17} />}
-          title="My details"
+          title="My profile"
           sub={[data?.technician.phone, data?.technician.languages?.[0] && `Hears messages in ${langName(data.technician.languages[0])}`].filter(Boolean).join(" · ") || "Name, phone and language"}
           onClick={() => {
             setMenu(false);
@@ -251,7 +256,12 @@ export default function Today() {
         )}
       </Sheet>
       <QueueSheet open={queueOpen} onClose={() => setQueueOpen(false)} />
-      <MyDetails open={detailsOpen} me={data?.technician ?? null} onClose={() => setDetailsOpen(false)} onSaved={() => void reload()} />
+      <MyDetails
+        open={detailsOpen}
+        me={data?.technician ?? null}
+        team={data?.technician.team}
+        toolbox={data?.toolbox?.name}
+        supervisor={data?.supervisor} onClose={() => setDetailsOpen(false)} onSaved={() => void reload()} />
     </main>
   );
 }

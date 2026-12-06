@@ -36,6 +36,7 @@ export async function jobContextText(jobId: string) {
     `Customer ${v.customer?.name}${v.customer?.isRepeat ? " (repeat customer)" : ""}. Complaint: ${j.complaint ?? "not given"}.`,
     `Our parts list for this appliance (name, units in ${v.toolbox?.name}): ${stock}. Anything else said is either service work (no part) or needs one question.`,
     `Discounts above ${v.guardrails.maxDiscountPctWithoutApproval}% and bills above ₹${v.guardrails.maxTotalInrWithoutApproval} need supervisor approval.`,
+    v.supervisor.name !== "Supervisor" ? `The supervisor is ${v.supervisor.name}: you may call them by name.` : "",
     j.draft && !["ready_to_close", "closed"].includes(j.status)
       ? `There is already a draft ${j.draft.draftId}: ${j.draft.readback}${j.draft.approvalStatus ? ` (approval ${j.draft.approvalStatus})` : ""}.`
       : "",

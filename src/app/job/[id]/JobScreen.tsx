@@ -327,6 +327,10 @@ export function JobScreen({ id }: { id: string }) {
   const me = crewList?.find((t) => t.id === phoneTech) ?? crewList?.[0];
   const techId = me?.id ?? view?.job.technicianId;
   const crewMates = (crewList ?? []).filter((t) => t.id !== techId);
+  // The supervisor's name once they've set one: "Priya approved", "Hold to talk to Priya".
+  const supName = view?.supervisor?.name && view.supervisor.name !== "Supervisor" ? view.supervisor.name : null;
+  const Sup = supName ?? "Supervisor";
+  const sup = supName ?? "supervisor";
   const { data: walkie, reload: reloadWalkie } = usePoll<{
     messages: VoiceMessage[];
   }>(techId ? `/api/messages?technicianId=${techId}` : null, 2500);
@@ -405,9 +409,9 @@ export function JobScreen({ id }: { id: string }) {
       seenMsgs.current?.add(m.id);
       await reloadWalkie();
       haptic("success");
-      setToast("Sent to supervisor");
+      setToast(`Sent to ${sup}`);
     },
-    [techId, id, reloadWalkie],
+    [techId, id, reloadWalkie, sup],
   );
 
   /** Same as a spoken yes. Falls back to direct API calls when no session is open. */
@@ -634,7 +638,7 @@ export function JobScreen({ id }: { id: string }) {
         return { text: `Working · ${clock(elapsed)}`, tone: "live" as const };
       case "waiting_approval":
         return {
-          text: `Waiting for supervisor · ${clock(elapsed)}`,
+          text: `Waiting for ${sup} · ${clock(elapsed)}`,
           tone: "offline" as const,
         };
       case "error":
@@ -995,7 +999,7 @@ export function JobScreen({ id }: { id: string }) {
                     }
                   >
                     <Icon icon={StampIcon} size={17} play={awaiting} />
-                    {awaiting ? "Sent to supervisor" : "Send to supervisor"}
+                    {awaiting ? `Sent to ${sup}` : `Send to ${sup}`}
                   </ActionButton>
                 ) : (
                   <ActionButton
@@ -1027,6 +1031,7 @@ export function JobScreen({ id }: { id: string }) {
             <ApprovalWait
               since={s.approval?.since}
               readback={proposal.readback}
+              sup={sup}
             />
           ) : (
             <div className="flex items-center gap-3">
@@ -1036,11 +1041,11 @@ export function JobScreen({ id }: { id: string }) {
                 </p>
                 <p className="text-[13px] text-white/55">
                   {approvalStatus === "rejected"
-                    ? "Supervisor rejected the request"
+                    ? `${Sup} rejected the request`
                     : approvalStatus === "approved"
-                      ? "Supervisor approved"
+                      ? `${Sup} approved`
                       : proposal.needsApproval
-                        ? "Needs supervisor approval"
+                        ? supName ? `Needs ${supName}'s approval` : "Needs supervisor approval"
                         : "Say “yes” or tap to send"}
                 </p>
               </div>
@@ -1299,11 +1304,12 @@ export function JobScreen({ id }: { id: string }) {
         onClose={() => setMediaOpen(false)}
         technicianId={techId}
         jobId={id}
+        supervisorName={supName}
         onSent={(m) => {
           seenMsgs.current?.add(m.id);
           stick.current = true;
           void reloadWalkie();
-          setToast("Sent to supervisor");
+          setToast(`Sent to ${sup}`);
         }}
       />
       <MoreSheet
@@ -1329,7 +1335,7 @@ export function JobScreen({ id }: { id: string }) {
                 dark
                 size="lg"
                 className="w-full"
-                label="Hold to talk to supervisor"
+                label={`Hold to talk to ${sup}`}
                 onStart={holdLiveMic}
                 onEnd={releaseLiveMic}
                 onRecorded={replyToLead}
@@ -1870,9 +1876,11 @@ function MoreSheet({
 function ApprovalWait({
   since,
   readback,
+  sup,
 }: {
   since?: number;
   readback: string;
+  sup: string;
 }) {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -1885,7 +1893,7 @@ function ApprovalWait({
       <p className="text-[16px] font-semibold tracking-[-0.01em]">{readback}</p>
       <p className="mt-0.5 flex items-center gap-1.5 text-[13px] text-amber-300">
         <Icon icon={HourglassIcon} size={14} play />
-        With supervisor{since ? ` · ${clock(sec)}` : ""}. You can keep talking.
+        With {sup}{since ? ` · ${clock(sec)}` : ""}. You can keep talking.
       </p>
     </div>
   );

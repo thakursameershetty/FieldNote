@@ -7,7 +7,7 @@ import { broadcastTeam, isBroadcast, reaches } from "./broadcast";
 import { crewOf, onJob } from "./crew";
 import { getStore } from "./store";
 import { LANGUAGES } from "./languages";
-import { langName, mainLanguage, supervisorLanguage } from "./team-lang";
+import { langName, mainLanguage, supervisorLanguage, supervisorProfile } from "./team-lang";
 import type { Approval, Job, JobNote, Technician, VoiceMessage } from "./types";
 import { inr, logLine, newId, nowIso } from "./util";
 
@@ -70,7 +70,7 @@ export async function createVoiceMessage(m: NewMessage): Promise<VoiceMessage> {
   if (m.from === "technician" && broadcast) throw new ToolError("A technician message needs a technician");
 
   const pending = job ? (await store.list<Approval>("approvals", { jobId: job.id })).find((a) => a.status === "pending") : undefined;
-  const fromName = m.from === "supervisor" ? "Supervisor" : (tech?.name ?? "Technician");
+  const fromName = m.from === "supervisor" ? (await supervisorProfile(store)).name : (tech?.name ?? "Technician");
   // Two or more on this job: everyone on it hears it, each in their own language.
   const crew = job ? (await Promise.all(crewOf(job).map((id) => store.get<Technician>("technicians", id)))).filter((t): t is Technician => !!t) : [];
   const others = crew.filter((t) => t.id !== tech?.id);

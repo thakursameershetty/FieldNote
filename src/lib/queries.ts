@@ -1,3 +1,4 @@
+import { supervisorProfile } from "./team-lang";
 import { loadSettings } from "./closeout";
 import { crewOf, onJob } from "./crew";
 import { jobCost } from "./economics";
@@ -29,6 +30,7 @@ export async function todayView(technicianId = "ravi") {
   const nameOf = new Map(team.map((t) => [t.id, t.name]));
   return {
     technician: tech,
+    supervisor: await supervisorProfile(store).then((p) => ({ name: p.name, phone: p.phone })),
     team: team.map((t) => ({ id: t.id, name: t.name })).sort((a, b) => a.name.localeCompare(b.name)),
     toolbox,
     business: settings.business,
@@ -67,7 +69,8 @@ export async function jobView(jobId: string) {
   const crew = (await Promise.all(crewOf(job).map((id) => store.get<Technician>("technicians", id))))
     .filter((t): t is Technician => !!t)
     .map((t) => ({ id: t.id, name: t.name, languages: t.languages }));
-  return { job, customer, technician: tech, crew, toolbox, invoice, approval, cost, catalogue, guardrails: settings.guardrails, session: settings.session };
+  const sup = await supervisorProfile(store);
+  return { job, customer, technician: tech, crew, toolbox, invoice, approval, cost, catalogue, guardrails: settings.guardrails, session: settings.session, supervisor: { name: sup.name, phone: sup.phone } };
 }
 
 export type TodayView = Awaited<ReturnType<typeof todayView>>;

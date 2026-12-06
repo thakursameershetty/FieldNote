@@ -58,13 +58,17 @@ export function MediaSheet({
   technicianId,
   jobId,
   onSent,
+  supervisorName,
 }: {
   open: boolean;
   onClose: () => void;
   technicianId?: string;
   jobId?: string;
   onSent: (m: VoiceMessage) => void;
+  /** Their name once set, else "supervisor". */
+  supervisorName?: string | null;
 }) {
+  const sup = supervisorName || "supervisor";
   const [items, setItems] = useState<PreparedMedia[]>([]);
   const [preparing, setPreparing] = useState(0);
   const [caption, setCaption] = useState("");
@@ -142,8 +146,8 @@ export function MediaSheet({
       open={open}
       onClose={() => !sending && onClose()}
       dark
-      label="Show the supervisor"
-      title="Show the supervisor"
+      label={`Show ${supervisorName || "the supervisor"}`}
+      title={`Show ${supervisorName || "the supervisor"}`}
       subtitle={`Photos or short videos, up to ${MAX}. Carry on working; they can talk back.`}
     >
       <div className="flex flex-col gap-3 pb-1">
@@ -222,8 +226,8 @@ export function MediaSheet({
                 ? "Sending…"
                 : `Sending… ${Math.round(progress! * 100)}%`
               : items.length
-                ? `Send ${what} to supervisor`
-                : "Send to supervisor"}
+                ? `Send ${what} to ${sup}`
+                : `Send to ${sup}`}
           </span>
         </button>
       </div>
