@@ -107,6 +107,7 @@ A phone needs HTTPS for the microphone and camera. To test on your own phone, ru
 | `NOTE_MODEL` | `gemini-3.5-flash` | Notes, photos, bills and translation |
 | `PUBLIC_BASE_URL` | request host | Address used in WhatsApp invoice links |
 | `SUPERVISOR_PIN` | `2041` | PIN for the supervisor console |
+| `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET` | | Optional. Keeps photos, videos, camera frames and voice recordings in Cloudflare R2 so they survive restarts. Without them, files stay in the data store |
 
 ## Deploy
 

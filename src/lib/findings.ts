@@ -1,5 +1,6 @@
 import { ToolError } from "./closeout";
 import { getStore } from "./store";
+import { putBlob } from "./blobs";
 import type { Job, JobFinding, Technician } from "./types";
 import { logLine, newId, nowIso } from "./util";
 import type { LogFinding } from "./schemas";
@@ -29,7 +30,7 @@ export async function logFinding(jobId: string, args: z.infer<typeof LogFinding>
   let snapshotId: string | undefined;
   if (args.snapshot) {
     snapshotId = newId("snap");
-    await store.set("snapshots", snapshotId, { jobId, data: args.snapshot, mime: "image/jpeg", at });
+    await putBlob("snapshots", snapshotId, { data: Buffer.from(args.snapshot, "base64"), mime: "image/jpeg" }, { jobId, at });
   }
   const tech = args.technician_id ? await store.get<Technician>("technicians", args.technician_id) : null;
   const finding: JobFinding = {

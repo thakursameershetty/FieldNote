@@ -6,6 +6,7 @@ import { fastModel, noteModel } from "./live-config";
 import { broadcastTeam, isBroadcast, reaches } from "./broadcast";
 import { crewOf, onJob } from "./crew";
 import { getStore } from "./store";
+import { putBlob } from "./blobs";
 import { LANGUAGES } from "./languages";
 import { langName, mainLanguage, supervisorLanguage, supervisorProfile } from "./team-lang";
 import type { Approval, Job, JobNote, Technician, VoiceMessage } from "./types";
@@ -176,7 +177,7 @@ export async function createVoiceMessage(m: NewMessage): Promise<VoiceMessage> {
     msg.suggestion = { approvalId: pending.id, intent: out.decision, totalInr: pending.afterInr };
   }
 
-  if (m.audio) await store.set("messageAudio", id, { data: m.audio.toString("base64"), mime: m.mime ?? "audio/wav" });
+  if (m.audio) await putBlob("messageAudio", id, { data: m.audio, mime: m.mime ?? "audio/wav" });
   await store.set("messages", id, msg as unknown as Record<string, unknown>);
 
   // Notes go onto the job (or every open job of the team) so the agent knows them.

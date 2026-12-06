@@ -1,6 +1,6 @@
 import type { NextRequest } from "next/server";
 import { errorResponse, json } from "@/lib/http";
-import { getStore } from "@/lib/store";
+import { getBlob } from "@/lib/blobs";
 
 /**
  * A camera frame FieldNote kept with a finding. The id is random and unguessable, so an
@@ -9,10 +9,9 @@ import { getStore } from "@/lib/store";
 export async function GET(_req: NextRequest, ctx: RouteContext<"/api/snapshots/[id]">) {
   try {
     const { id } = await ctx.params;
-    const store = await getStore();
-    const snap = await store.get<{ data: string; mime: string }>("snapshots", id);
+    const snap = await getBlob("snapshots", id);
     if (!snap) return json({ ok: false, error: "Not found" }, 404);
-    return new Response(Buffer.from(snap.data, "base64"), {
+    return new Response(new Uint8Array(snap.data), {
       headers: { "content-type": snap.mime, "cache-control": "private, max-age=86400, immutable" },
     });
   } catch (e) {

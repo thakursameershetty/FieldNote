@@ -1,5 +1,6 @@
 import { ToolError } from "./closeout";
 import { getStore } from "./store";
+import { putBlob } from "./blobs";
 import type { AskSupervisor } from "./schemas";
 import type { Job, MessageMedia, Technician, VoiceMessage } from "./types";
 import type { z } from "zod";
@@ -24,7 +25,7 @@ export async function askSupervisor(jobId: string, args: z.infer<typeof AskSuper
   const quote = args.quote?.trim();
   const media: MessageMedia[] = [];
   if (args.snapshot) {
-    await store.set("messageMedia", `${id}-0`, { data: args.snapshot, mime: "image/jpeg" });
+    await putBlob("messageMedia", `${id}-0`, { data: Buffer.from(args.snapshot, "base64"), mime: "image/jpeg" });
     media.push({ n: 0, kind: "photo", mime: "image/jpeg" });
   }
   const msg: VoiceMessage = {

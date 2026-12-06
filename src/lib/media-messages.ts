@@ -5,6 +5,7 @@ import { jobContextText } from "./job-context";
 import { langByCode } from "./languages";
 import { fastModel, noteModel } from "./live-config";
 import { getStore } from "./store";
+import { getBlob, hasR2, putBlob } from "./blobs";
 import { supervisorLanguage } from "./team-lang";
 import type { Job, JobNote, MessageMedia, Technician, VoiceMessage } from "./types";
 import { logLine, newId, nowIso } from "./util";
@@ -28,9 +29,7 @@ const mediaKey = (messageId: string, n: number, poster = false) => `${messageId}
 
 /** One stored photo, video or video still, for the media route. */
 export async function getMedia(messageId: string, n: number, poster = false) {
-  const store = await getStore();
-  const d = await store.get<{ data: string; mime: string }>("messageMedia", mediaKey(messageId, n, poster));
-  return d ? { data: Buffer.from(d.data, "base64"), mime: d.mime } : null;
+  return getBlob("messageMedia", mediaKey(messageId, n, poster));
 }
 
 const count = (items: { kind: string }[]) => {
@@ -62,14 +61,14 @@ export async function createMediaMessage(m: {
   const job = m.jobId ? await store.get<Job>("jobs", m.jobId) : null;
   if (m.jobId && !job) throw new ToolError("Job not found");
   // Firestore documents hold 1 MB: fine for photos, not for videos.
-  if (process.env.DATA_BACKEND === "firestore" && m.items.some((i) => i.data.length > 700_000)) {
+  if (process.env.DATA_BACKEND === "firestore" && !hasR2() && m.items.some((i) => i.data.length > 700_000)) {
     throw new ToolError("Videos are too big for this server's storage. Send photos, or a very short video.");
   }
 
   const media: MessageMedia[] = [];
   for (const [n, it] of m.items.entries()) {
-    await store.set("messageMedia", mediaKey(id, n), { data: it.data.toString("base64"), mime: it.mime });
-    if (it.poster) await store.set("messageMedia", mediaKey(id, n, true), { data: it.poster.toString("base64"), mime: "image/jpeg" });
+    await putBlob("messageMedia", mediaKey(id, n), { data: it.data, mime: it.mime });
+    if (it.poster) await putBlob("messageMedia", mediaKey(id, n, true), { data: it.poster, mime: "image/jpeg" });
     media.push({
       n,
       kind: it.kind,

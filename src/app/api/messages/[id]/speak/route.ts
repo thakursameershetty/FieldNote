@@ -2,6 +2,7 @@ import type { NextRequest } from "next/server";
 import { json } from "@/lib/http";
 import { VARIANTS } from "@/lib/languages";
 import { getStore } from "@/lib/store";
+import { getBlob, putBlob } from "@/lib/blobs";
 import { speak } from "@/lib/tts";
 import type { VoiceMessage } from "@/lib/types";
 import { logLine } from "@/lib/util";
@@ -29,15 +30,15 @@ export async function GET(req: NextRequest, ctx: RouteContext<"/api/messages/[id
   const key = `${id}~${lang}`;
   const send = (a: { data: Buffer; mime: string }) =>
     new Response(new Uint8Array(a.data), { headers: { "content-type": a.mime, "cache-control": "private, max-age=86400" } });
-  const kept = await store.get<{ data: string; mime: string }>("messageAudio", key);
-  if (kept) return send({ data: Buffer.from(kept.data, "base64"), mime: kept.mime });
+  const kept = await getBlob("messageAudio", key);
+  if (kept) return send(kept);
 
   try {
     let job = inflight.get(key);
     if (!job) {
       const label = VARIANTS[lang]?.label ?? lang;
       job = speak(`Read this short walkie-talkie message aloud in ${label}, naturally, like a colleague on the phone. Say only the message: ${text}`, VOICE[msg.from]).then(async (out) => {
-        await store.set("messageAudio", key, { data: out.data.toString("base64"), mime: out.mime });
+        await putBlob("messageAudio", key, { data: out.data, mime: out.mime });
         logLine("message_speak", { id, lang, model: out.model, bytes: out.data.length });
         return out;
       });
