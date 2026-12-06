@@ -1120,6 +1120,17 @@ export function JobScreen({ id }: { id: string }) {
         )}
       >
         {committed && !offline ? (
+          <div className="flex w-full flex-col gap-2">
+          {/* The job is billed, but the chat with the supervisor goes on. */}
+          <HoldToTalk
+            dark
+            size="lg"
+            className="w-full"
+            label={`Hold to talk to ${sup}`}
+            onStart={holdLiveMic}
+            onEnd={releaseLiveMic}
+            onRecorded={replyToLead}
+          />
           <div className="flex w-full gap-2">
             {s.whatsappUrl && (
               <a
@@ -1137,6 +1148,7 @@ export function JobScreen({ id }: { id: string }) {
             >
               <Icon icon={ReceiptTextIcon} size={18} /> View close-out
             </Link>
+          </div>
           </div>
         ) : typing && !offline ? (
           <Composer
