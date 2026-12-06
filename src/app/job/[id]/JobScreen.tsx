@@ -142,10 +142,16 @@ export function JobScreen({ id }: { id: string }) {
   const liveActive = live.active;
   const holdMode = micMode === "hold" && liveActive && !offline && !s.muted;
 
-  // Once the bill is out and the agent has finished, go to the close-out screen.
+  // Once the bill goes out on this visit and the agent has finished, go to the close-out screen.
+  // A job that was already closed when opened stays here: the chat with the supervisor goes on.
+  const closedOnOpen = useRef<boolean | null>(null);
+  useEffect(() => {
+    if (job && closedOnOpen.current === null) closedOnOpen.current = job.status === "closed";
+  }, [job]);
   useEffect(() => {
     if (
       job?.status === "closed" &&
+      closedOnOpen.current === false &&
       (s.status === "closed" || s.status === "idle")
     ) {
       const t = setTimeout(() => router.push(`/job/${id}/done`), 1200);

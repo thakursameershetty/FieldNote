@@ -14,7 +14,6 @@ import { ReceiptTextIcon } from "@/components/icons/receipt-text";
 import { Icon } from "@/components/Icon";
 import { WhatsAppIcon } from "@/components/WhatsAppIcon";
 import { Transcript } from "@/components/Transcript";
-import { DoneTalk } from "./DoneTalk";
 import { Button } from "@/components/ui";
 import { usePoll } from "@/hooks/usePoll";
 import type { JobView } from "@/lib/queries";
@@ -222,9 +221,15 @@ export function DoneScreen({ id }: { id: string }) {
       </div>
 
       {ready && (
-        <div className="mt-4">
-          <DoneTalk jobId={id} supervisorName={v.supervisor?.name} hearLang={v.technician?.languages?.[0]} />
-        </div>
+        <Link
+          href={`/job/${id}`}
+          className="mt-4 flex min-h-14 items-center justify-center gap-2 rounded-full bg-gradient-to-b from-[#4A82FF] to-signal font-semibold text-white shadow-[0_12px_28px_-10px_rgba(51,112,247,0.7)] transition active:scale-[0.98]"
+        >
+          <svg aria-hidden width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z" />
+          </svg>
+          Back to chat with {v.supervisor?.name && v.supervisor.name !== "Supervisor" ? v.supervisor.name : "supervisor"}
+        </Link>
       )}
 
       <div className="mt-auto flex flex-col items-center gap-1 pt-8">
