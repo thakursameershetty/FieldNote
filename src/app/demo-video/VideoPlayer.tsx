@@ -149,7 +149,7 @@ export function VideoPlayer({ src }: { src: string }) {
   };
 
   // On the page the bar sits under the video (never over its subtitles); in full screen it floats and hides.
-  const shown = !full || !playing || !idle || drag;
+  const shown = !playing || !idle || drag;
   const p = dur ? t / dur : 0;
 
   return (
@@ -193,7 +193,7 @@ export function VideoPlayer({ src }: { src: string }) {
           type="button"
           onClick={toggle}
           aria-label={started ? "Play" : "Play the demo"}
-          className={`absolute inset-x-0 top-0 grid place-items-center bg-black/20 transition hover:bg-black/10 ${full ? "bottom-0" : "bottom-[52px]"}`}
+          className={`absolute inset-x-0 top-0 grid place-items-center bg-black/20 transition hover:bg-black/10 bottom-0`}
         >
           <span className="grid h-20 w-20 place-items-center rounded-full bg-white/95 text-ink shadow-[0_18px_40px_-12px_rgba(0,0,0,0.6)] transition group-hover:scale-105">
             <PlayIcon className="ml-1 h-8 w-8" />
@@ -203,11 +203,7 @@ export function VideoPlayer({ src }: { src: string }) {
 
       {/* The bar */}
       <div
-        className={
-          full
-            ? `absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent px-4 pb-4 pt-12 transition-opacity duration-300 ${shown ? "opacity-100" : "opacity-0"}`
-            : "bg-ink px-2 py-1.5 md:px-3"
-        }
+        className={`absolute inset-x-2 bottom-2 rounded-[20px] border border-white/20 bg-black/25 px-1.5 py-1 shadow-[0_10px_30px_-10px_rgba(0,0,0,0.5),inset_0_1px_0_rgba(255,255,255,0.18)] backdrop-blur-2xl backdrop-saturate-150 transition-all duration-300 md:inset-x-4 md:bottom-4 md:px-2.5 ${full ? "md:inset-x-8 md:bottom-8" : ""} ${shown ? "translate-y-0 opacity-100" : "translate-y-2 opacity-0"}`}
       >
         <div className="flex items-center gap-1 md:gap-2">
           <button type="button" onClick={toggle} aria-label={playing ? "Pause" : "Play"} className={btn}>
