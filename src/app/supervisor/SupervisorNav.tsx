@@ -11,6 +11,9 @@ import { UsersIcon } from "@/components/icons/users";
 import { WrenchIcon } from "@/components/icons/wrench";
 import { Icon } from "@/components/Icon";
 import { usePoll } from "@/hooks/usePoll";
+import { SupervisorNotifier } from "@/components/Notifier";
+import { SoundsButton } from "@/components/SoundsSwitch";
+import type { Approval } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { pinHeaders, usePin } from "./pin";
 import { LogoMark } from "@/components/Logo";
@@ -27,11 +30,11 @@ const TABS = [
   ["/supervisor/tests", "Tests", GaugeIcon],
 ] as const;
 
-/** How many requests wait on the supervisor: the badge on Approvals. */
-function usePendingCount() {
+/** The requests waiting on the supervisor: the badge on Approvals, and the ping for new ones. */
+function usePending() {
   const pin = usePin();
-  const { data } = usePoll<{ pending: unknown[] }>("/api/approvals", 4000, { headers: pinHeaders(pin) });
-  return data?.pending.length ?? 0;
+  const { data } = usePoll<{ pending: Approval[] }>("/api/approvals", 4000, { headers: pinHeaders(pin) });
+  return data?.pending;
 }
 
 /**
@@ -40,11 +43,14 @@ function usePendingCount() {
  */
 export function SupervisorNav() {
   const path = usePathname();
-  const pending = usePendingCount();
+  const pin = usePin();
+  const pendingList = usePending();
+  const pending = pendingList?.length ?? 0;
   const { reset, resetting } = useResetDemo();
 
   return (
     <>
+      <SupervisorNotifier pending={pendingList} headers={pinHeaders(pin)} />
       <aside className="sticky top-0 hidden h-dvh w-[232px] shrink-0 flex-col border-r border-ink/[0.06] bg-white/80 px-3 py-5 backdrop-blur-xl md:flex lg:w-[256px]">
         <div className="flex items-center gap-2.5 px-2">
           <LogoMark size={26} className="shrink-0 text-signal" />
@@ -106,6 +112,7 @@ export function SupervisorNav() {
               </>
             )}
           </LanguageButton>
+          <SoundsButton />
           <button
             onClick={reset}
             disabled={resetting}

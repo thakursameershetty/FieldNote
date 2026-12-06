@@ -15,6 +15,7 @@ import { LanguageSheet, useSupervisorLang } from "./lang";
 import { LocationSheet, locationLabel, useLocations } from "./location";
 import { pinHeaders, usePin } from "./pin";
 import { isBroadcast } from "@/lib/broadcast";
+import { SoundsRow } from "@/components/SoundsSwitch";
 
 export function useResetDemo() {
   const pin = usePin();
@@ -113,6 +114,7 @@ export function PageHeader({ title, sub, actions }: { title: string; sub?: React
             setLangOpen(true);
           }}
         />
+        <SoundsRow />
         <SheetLink href="/" icon={<Icon icon={MicIcon} size={17} />} iconClass="bg-pastel text-signal" title="Technician view" sub="See what Ravi sees on his phone" />
         <SheetButton
           icon={<Icon icon={RotateCCWIcon} size={17} play={resetting} />}

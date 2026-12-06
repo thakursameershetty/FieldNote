@@ -16,6 +16,7 @@ import { Icon } from "@/components/Icon";
 import { GlassCard, RoundButton, StatusPill, TopBar } from "@/components/glass";
 import { StatusChip } from "@/components/ui";
 import { Switch } from "@/components/controls";
+import { SoundsRow } from "@/components/SoundsSwitch";
 import { RadioDot, Sheet, SheetButton, SheetLabel, SheetLink } from "@/components/Sheet";
 import { useTechId } from "@/hooks/useTechId";
 import { haptic } from "@/lib/haptics";
@@ -283,6 +284,7 @@ export default function Today() {
           sub="Notes wait on the phone and sync when signal is back"
           trailing={<Switch tone="offline" checked={conn.offlineMode} onChange={setOfflineMode} />}
         />
+        <SoundsRow />
         <SheetLink
           href="/toolbox"
           icon={<Icon icon={WrenchIcon} size={17} />}
