@@ -2,6 +2,7 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ScrollStory } from "./ScrollStory";
 import { Problem, Workflow } from "./Story";
 
 export const dynamic = "force-dynamic";
@@ -65,8 +66,13 @@ export default function DemoVideo() {
         )}
       </div>
 
-      <Problem />
-      <Workflow />
+      <div className="hidden md:block">
+        <ScrollStory />
+      </div>
+      <div className="md:hidden">
+        <Problem />
+        <Workflow />
+      </div>
 
       <section className="mt-14" aria-labelledby="models">
         <h2 id="models" className="text-[24px] font-semibold tracking-[-0.02em] text-ink md:text-[28px]">

@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { LogoMark } from "@/components/Logo";
 
 /* Static line icons (lucide shapes) so this page stays a server component. */
-const I = {
+export const I = {
   mic: <><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" /><path d="M19 10v2a7 7 0 0 1-14 0v-2" /><path d="M12 19v3" /></>,
   camera: <><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z" /><circle cx="12" cy="13" r="3" /></>,
   wave: <><path d="M2 10v3" /><path d="M6 6v11" /><path d="M10 3v18" /><path d="M14 8v7" /><path d="M18 5v13" /><path d="M22 10v3" /></>,
@@ -17,7 +17,7 @@ const I = {
   phone: <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z" />,
 };
 
-function Glyph({ d, className = "h-[18px] w-[18px]" }: { d: ReactNode; className?: string }) {
+export function Glyph({ d, className = "h-[18px] w-[18px]" }: { d: ReactNode; className?: string }) {
   return (
     <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className={className}>
       {d}
@@ -25,20 +25,9 @@ function Glyph({ d, className = "h-[18px] w-[18px]" }: { d: ReactNode; className
   );
 }
 
-/** Gemini-style four-point sparkle. */
-function Sparkle({ id, className = "h-5 w-5" }: { id: string; className?: string }) {
-  return (
-    <svg aria-hidden viewBox="0 0 24 24" className={className}>
-      <defs>
-        <linearGradient id={id} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#4285F4" />
-          <stop offset="0.55" stopColor="#9B72CB" />
-          <stop offset="1" stopColor="#D96570" />
-        </linearGradient>
-      </defs>
-      <path d="M12 0C12 6.6 17.4 12 24 12 17.4 12 12 17.4 12 24 12 17.4 6.6 12 0 12 6.6 12 12 6.6 12 0Z" fill={`url(#${id})`} />
-    </svg>
-  );
+/** The Gemini sparkle, cut from the official logo file. */
+export function Sparkle({ className = "h-5 w-5" }: { id?: string; className?: string }) {
+  return <Image src="/gemini-sparkle.svg" alt="" width={65} height={65} unoptimized className={className} />;
 }
 
 function Badge({ n }: { n: string }) {
