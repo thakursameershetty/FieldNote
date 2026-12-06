@@ -1113,13 +1113,9 @@ export function JobScreen({ id }: { id: string }) {
             </button>
           </div>
         )}
-      <nav
-        className={cn(
-          "relative z-10 flex items-center justify-center gap-6 pb-[max(env(safe-area-inset-bottom),16px)] pt-1",
-          typing && !offline && !committed ? "px-3" : "px-6",
-        )}
-      >
-        {committed && !offline ? (
+      {/* Billed: the chat with the supervisor goes on, and the orb stays for FieldNote. */}
+      {committed && !offline && !typing && (
+        <div className="relative z-10 px-6 pb-3">
           <div className="flex w-full flex-col gap-2">
           {/* The job is billed, but the chat with the supervisor goes on. */}
           <HoldToTalk
@@ -1137,20 +1133,28 @@ export function JobScreen({ id }: { id: string }) {
                 href={s.whatsappUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex h-14 flex-1 items-center justify-center gap-2 rounded-full bg-white font-semibold text-ink shadow-[0_10px_24px_-12px_rgba(255,255,255,0.35)]"
+                className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-full bg-white font-semibold text-ink shadow-[0_10px_24px_-12px_rgba(255,255,255,0.35)]"
               >
                 <WhatsAppIcon size={22} /> WhatsApp
               </a>
             )}
             <Link
               href={`/job/${id}/done`}
-              className="inline-flex h-14 flex-1 items-center justify-center gap-2 rounded-full bg-white/10 font-semibold text-white"
+              className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-full bg-white/10 font-semibold text-white"
             >
               <Icon icon={ReceiptTextIcon} size={18} /> View close-out
             </Link>
           </div>
           </div>
-        ) : typing && !offline ? (
+        </div>
+      )}
+      <nav
+        className={cn(
+          "relative z-10 flex items-center justify-center gap-6 pb-[max(env(safe-area-inset-bottom),16px)] pt-1",
+          typing && !offline ? "px-3" : "px-6",
+        )}
+      >
+        {typing && !offline ? (
           <Composer
             inputRef={inputRef}
             value={draft}
