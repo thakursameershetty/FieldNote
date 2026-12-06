@@ -44,7 +44,21 @@ export async function dispatchBoard() {
     store.list<Invoice>("invoices"),
   ]);
   const cust = new Map(customers.map((c) => [c.id, c]));
-  const invOf = new Map(invoices.map((i) => [i.jobId, i]));
+  const byTime = [...invoices].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  // The job's current bill is the one it points at; the rest are its history.
+  const invOf = new Map(byTime.map((i) => [i.jobId, i]));
+  const billView = (i: Invoice, k: number) => ({
+    token: i.publicToken,
+    totalInr: i.totalInr,
+    items: i.lineItems.map((li) => (li.qty > 1 ? `${li.qty} × ${li.label}` : li.label)),
+    discountInr: i.discountInr,
+    sent: i.status === "sent",
+    customerName: i.customerName,
+    version: i.version ?? k + 1,
+    added: i.added ?? [],
+    replaced: Boolean(i.supersededBy),
+    at: i.createdAt,
+  });
   return {
     technicians: techs
       .map((t) => ({ id: t.id, name: t.name, team: t.team, languages: t.languages, openJobs: jobs.filter((j) => onJob(j, t.id) && OPEN.has(j.status)).length }))
@@ -64,16 +78,8 @@ export async function dispatchBoard() {
         billedAt: j.committedAt ?? j.closedAt,
         totalInr: invOf.get(j.id)?.totalInr ?? j.draft?.totalInr,
         // The bill, for the chat's bill card (open as PDF, share with the customer).
-        invoice: invOf.get(j.id)
-          ? (({ publicToken, totalInr, lineItems, discountInr, status, customerName }) => ({
-              token: publicToken,
-              totalInr,
-              items: lineItems.map((li) => (li.qty > 1 ? `${li.qty} × ${li.label}` : li.label)),
-              discountInr,
-              sent: status === "sent",
-              customerName,
-            }))(invOf.get(j.id)!)
-          : undefined,
+        invoice: invOf.get(j.id) ? billView(invOf.get(j.id)!, byTime.filter((i) => i.jobId === j.id).length - 1) : undefined,
+        invoices: byTime.filter((i) => i.jobId === j.id).map(billView),
         // The task track from camera help (pictures load separately by id).
         findings: j.findings ?? [],
         customer: cust.get(j.customerId) ? { name: cust.get(j.customerId)!.name, isRepeat: cust.get(j.customerId)!.isRepeat } : null,

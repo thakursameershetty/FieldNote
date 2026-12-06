@@ -172,6 +172,12 @@ export interface Invoice {
   sentVia?: "whatsapp" | "sms";
   sentAt?: string;
   createdAt: string;
+  /** Bill history: 1 for the first bill; each add-on after closing makes the next version. */
+  version?: number;
+  previousInvoiceId?: string;
+  supersededBy?: string;
+  /** What this version added to the one before ("1 × AC outdoor stand"). */
+  added?: string[];
 }
 
 export interface Approval {

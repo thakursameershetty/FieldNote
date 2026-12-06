@@ -15,6 +15,7 @@ import { Icon } from "@/components/Icon";
 import { WhatsAppIcon } from "@/components/WhatsAppIcon";
 import { Transcript } from "@/components/Transcript";
 import { Button } from "@/components/ui";
+import { AddToBill, BillHistory } from "@/components/AddToBill";
 import { usePoll } from "@/hooks/usePoll";
 import type { JobView } from "@/lib/queries";
 import { inr, inr2 } from "@/lib/util";
@@ -33,6 +34,7 @@ export function DoneScreen({ id }: { id: string }) {
   const [showVoice, setShowVoice] = useState(false);
   const [sending, setSending] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const [billRev, setBillRev] = useState(0);
 
   if (!v) return <main className="mx-auto flex min-h-dvh max-w-md items-center justify-center text-sm text-muted">Loading…</main>;
   const { job, invoice, approval, cost, toolbox } = v;
@@ -162,6 +164,13 @@ export function DoneScreen({ id }: { id: string }) {
           {invoice.status === "sent" && <Icon icon={CheckCheckIcon} size={16} play className="text-done" />}
           {invoice.status === "sent" ? "Invoice and WhatsApp summary sent" : "Invoice and WhatsApp summary ready"}
         </p>
+      )}
+
+      {invoice && invoice.status === "sent" && (
+        <div className="mt-4 flex flex-col gap-2">
+          <BillHistory jobId={id} refresh={billRev} />
+          <AddToBill jobId={id} by={job.technicianId} onAdded={() => (setBillRev((n) => n + 1), reload())} />
+        </div>
       )}
 
       <div className="mt-4 flex flex-col gap-2">

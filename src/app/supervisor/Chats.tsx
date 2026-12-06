@@ -32,6 +32,7 @@ import { inLocation, teamLabel, useLocations } from "./location";
 import { pinHeaders, usePin } from "./pin";
 import { Avatar, PageHeader, TalkAvatar, type TalkTarget, useTalk } from "./ui";
 import { SearchBar, searchWords } from "@/components/SearchBar";
+import { AddToBill } from "@/components/AddToBill";
 
 interface BoardJob {
   id: string;
@@ -46,6 +47,8 @@ interface BoardJob {
   billedAt?: string;
   totalInr?: number;
   invoice?: Bill;
+  /** Every bill the job has had, oldest first (a new one after each add-on). */
+  invoices?: Bill[];
   customer: { name: string } | null;
   findings?: JobFinding[];
 }
@@ -78,12 +81,16 @@ interface Bill {
   discountInr: number;
   sent: boolean;
   customerName: string;
+  version?: number;
+  added?: string[];
+  replaced?: boolean;
+  at?: string;
 }
 
 type Item =
   | { kind: "msg"; at: string; m: VoiceMessage }
   | { kind: "request"; at: string; a: Approval }
-  | { kind: "event"; at: string; text: string; jobId?: string; bill?: { number: number; appliance: string; bill?: Bill; totalInr?: number } }
+  | { kind: "event"; at: string; text: string; jobId?: string; bill?: { jobId: string; number: number; appliance: string; bill?: Bill; totalInr?: number } }
   | {
       kind: "finding";
       at: string;
@@ -319,16 +326,15 @@ export function Chats() {
               }`,
               jobId: j.id,
             },
+            // One bill card per bill: the first, then a new one each time something is added.
             ...(j.billedAt
-              ? [
-                  {
-                    kind: "event" as const,
-                    at: j.billedAt,
-                    text: `Job #${j.number} billed${j.totalInr ? ` · ${inr(j.totalInr)}` : ""}`,
-                    jobId: j.id,
-                    bill: { number: j.number, appliance: j.appliance.label, bill: j.invoice, totalInr: j.totalInr },
-                  },
-                ]
+              ? (j.invoices?.length ? j.invoices : [j.invoice]).map((b, k) => ({
+                  kind: "event" as const,
+                  at: k === 0 ? j.billedAt! : (b?.at ?? j.billedAt!),
+                  text: `Job #${j.number} ${k === 0 ? "billed" : `bill v${k + 1}`}${b?.totalInr ? ` · ${inr(b.totalInr)}` : ""}`,
+                  jobId: j.id,
+                  bill: { jobId: j.id, number: j.number, appliance: j.appliance.label, bill: b, totalInr: b ? b.totalInr : j.totalInr },
+                }))
               : []),
           ]),
       ].sort(
@@ -1399,9 +1405,12 @@ function FindingBubble({
  * A billed job, big enough to read at a glance: the total, what was billed, and one tap
  * to open the invoice as a PDF or share it with the customer.
  */
-function BillCard({ number, appliance, bill, totalInr, customer }: { number: number; appliance: string; bill?: Bill; totalInr?: number; customer?: string }) {
+function BillCard({ jobId, number, appliance, bill, totalInr, customer }: { jobId: string; number: number; appliance: string; bill?: Bill; totalInr?: number; customer?: string }) {
   const total = bill?.totalInr ?? totalInr;
   const [copied, setCopied] = useState(false);
+  const pin = usePin();
+  const v = bill?.version ?? 1;
+  const old = bill?.replaced;
   const link = () => `${location.origin}/i/${bill!.token}`;
   const share = async () => {
     if (!bill) return;
@@ -1421,16 +1430,21 @@ function BillCard({ number, appliance, bill, totalInr, customer }: { number: num
   };
   return (
     <div className="flex justify-center">
-      <div className="w-full max-w-[380px] overflow-hidden rounded-[22px] border border-done/20 bg-white shadow-[0_8px_24px_-14px_rgba(16,24,40,0.35)]">
-        <div className="flex items-center gap-2 bg-done-bg px-4 py-2.5 text-[13px] font-semibold text-done">
+      <div className={cn("w-full max-w-[380px] overflow-hidden rounded-[22px] border bg-white shadow-[0_8px_24px_-14px_rgba(16,24,40,0.35)]", old ? "border-ink/10 opacity-70" : "border-done/20")}>
+        <div className={cn("flex items-center gap-2 px-4 py-2.5 text-[13px] font-semibold", old ? "bg-mist text-muted" : "bg-done-bg text-done")}>
           <svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
             <path d="M5 12.5 10 17 19 7.5" />
           </svg>
-          <span className="flex-1">{bill?.sent === false ? "Bill ready" : "Bill sent to the customer"}</span>
-          <span className="text-done/70">#{number}</span>
+          <span className="flex-1">
+            {old ? `Bill v${v} · replaced by a newer bill` : v > 1 ? `New bill v${v} sent to the customer` : bill?.sent === false ? "Bill ready" : "Bill sent to the customer"}
+          </span>
+          <span className={old ? "text-muted" : "text-done/70"}>#{number}</span>
         </div>
         <div className="px-4 pb-4 pt-3">
           <p className="text-[13px] text-muted">{[customer, appliance].filter(Boolean).join(" · ")}</p>
+          {v > 1 && bill?.added?.length ? (
+            <p className="mt-1 inline-flex rounded-full bg-pastel px-2.5 py-0.5 text-[12px] font-semibold text-signal">Added: {bill.added.join(", ")}</p>
+          ) : null}
           {total !== undefined && <p className="tabular mt-0.5 text-[40px] font-semibold leading-none tracking-[-0.04em] text-ink">{inr(total)}</p>}
           {bill && (
             <p className="mt-2 text-[14px] text-ink/80">
@@ -1463,6 +1477,9 @@ function BillCard({ number, appliance, bill, totalInr, customer }: { number: num
                 {copied ? "Link copied" : "Share"}
               </button>
             </div>
+          )}
+          {bill && !old && bill.sent !== false && (
+            <AddToBill jobId={jobId} headers={pinHeaders(pin)} className="mt-2" />
           )}
           {bill && copied && (
             <a
