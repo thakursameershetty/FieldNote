@@ -7,7 +7,7 @@ import { applianceIcon } from "@/components/appliance";
 import { SparklesIcon } from "@/components/icons/sparkles";
 import { Icon } from "@/components/Icon";
 import { usePoll } from "@/hooks/usePoll";
-import type { combinedView, ToolboxMove, ToolboxPart, ToolboxView } from "@/lib/toolbox";
+import type { combinedView, ToolboxPart, ToolboxView } from "@/lib/toolbox";
 import { inr } from "@/lib/util";
 import { cn } from "@/lib/utils";
 import { locationLabel, useLocations } from "../location";
@@ -15,7 +15,6 @@ import { pinHeaders, usePin } from "../pin";
 import { Page, PageHeader } from "../ui";
 import { AddPartsSheet, NewPartSheet, NewToolboxSheet, PriceSheet } from "./forms";
 import { matchesAll, SearchBar, searchWords } from "@/components/SearchBar";
-import { Sheet } from "@/components/Sheet";
 
 type Combined = Awaited<ReturnType<typeof combinedView>>;
 type Box = Combined["toolboxes"][number];
@@ -53,7 +52,6 @@ function Toolboxes() {
   const one = usePoll<ToolboxView>(box === "all" ? null : `/api/toolbox?id=${encodeURIComponent(box)}`, 4000, { headers: pinHeaders(pin) });
   const team = usePoll<{ team: { id: string; name: string; team?: string; toolbox?: string | null }[] }>("/api/team", 10_000, { headers: pinHeaders(pin) });
   const [sheet, setSheet] = useState<null | "add" | "part" | "box">(null);
-  const [activityOpen, setActivityOpen] = useState(false);
   const [pricing, setPricing] = useState<ToolboxPart | null>(null);
   const [filter, setFilter] = useState<Filter>("all");
   const [query, setQuery] = useState("");
@@ -177,7 +175,7 @@ function Toolboxes() {
             <section className="min-w-0 rounded-[24px] border border-ink/[0.06] bg-white shadow-[0_18px_40px_-32px_rgba(15,15,23,0.4)]">
               <div className="flex flex-wrap items-center justify-between gap-3 px-5 pt-4 pb-3">
                 <h2 className="text-[16px] font-semibold tracking-[-0.01em]">Stock</h2>
-                <ActivityButton v={v} onClick={() => setActivityOpen(true)} />
+                <ActivityButton v={v} href={picked === "all" ? "/supervisor/stock/activity" : `/supervisor/stock/activity?box=${picked}`} />
                 <SearchBar className="order-last w-full md:order-none md:w-auto md:flex-1 md:max-w-xs" value={query} onChange={setQuery} placeholder="Search parts" label="Search parts" />
                 <div className="flex gap-1 rounded-full bg-mist p-1" role="tablist" aria-label="Show">
                   {(
@@ -207,9 +205,6 @@ function Toolboxes() {
               </p>
             </section>
           </div>
-          <Sheet open={activityOpen} onClose={() => setActivityOpen(false)} title="Activity" subtitle={current ? current.name : "Every store room and toolbox"} label="Stock activity">
-            <ActivityPanel v={v} combined={!current} />
-          </Sheet>
         </>
       ) : (
         <p className="py-20 text-center text-[14px] text-muted">Loading stock…</p>
@@ -468,30 +463,14 @@ function Empty() {
   return <p className="border-t border-ink/[0.06] px-5 py-12 text-center text-[14px] text-muted">Nothing here. Everything is stocked.</p>;
 }
 
-const clock = (iso: string) => {
-  const d = new Date(iso);
-  return d.toDateString() === new Date().toDateString()
-    ? d.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" })
-    : d.toLocaleDateString("en-IN", { day: "numeric", month: "short" });
-};
-
-const moveText = (m: ToolboxMove, combined: boolean) =>
-  [
-    m.reason === "restock" ? (m.note ?? "New stock") : m.reason === "move" ? `${m.delta < 0 ? "To" : "From"} ${m.other ?? "another toolbox"}` : `#${m.jobNumber ?? "?"}${m.customer ? ` · ${m.customer}` : ""}`,
-    combined ? m.box : null,
-  ]
-    .filter(Boolean)
-    .join(" · ");
-
-/** Opens the activity: parts on hold for bills, then the latest stock changes. */
-function ActivityButton({ v, onClick }: { v: ToolboxView; onClick: () => void }) {
+/** Goes to the activity page: parts on hold for bills, then the latest stock changes. */
+function ActivityButton({ v, href }: { v: ToolboxView; href: string }) {
   const holds = v.parts.reduce((n, p) => n + p.onHold.length, 0);
   const today = new Date().toDateString();
   const moves = v.moves.filter((m) => new Date(m.at).toDateString() === today).length;
   return (
-    <button
-      type="button"
-      onClick={onClick}
+    <Link
+      href={href}
       className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-ink/[0.08] bg-white px-3 text-[13px] font-semibold text-ink transition hover:bg-mist md:order-last"
     >
       <svg aria-hidden width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -506,57 +485,8 @@ function ActivityButton({ v, onClick }: { v: ToolboxView; onClick: () => void })
       ) : moves > 0 ? (
         <span className="grid h-5 min-w-5 place-items-center rounded-full bg-mist px-1.5 text-[11px] font-bold tabular-nums text-muted">{moves}</span>
       ) : null}
-    </button>
+      <span aria-hidden className="text-muted">›</span>
+    </Link>
   );
 }
 
-/** Bills holding parts, then the latest changes. */
-function ActivityPanel({ v, combined }: { v: ToolboxView; combined: boolean }) {
-  const holds = v.parts.flatMap((p) => p.onHold.map((h) => ({ ...h, p })));
-  return (
-    <div className="min-h-0 overflow-y-auto">
-      {holds.length > 0 && (
-        <>
-          <p className="mt-1 mb-2 text-[11px] font-semibold tracking-wider text-muted uppercase">On hold</p>
-          <ul className="flex flex-col gap-2">
-            {holds.map((h, i) => (
-              <li key={`${h.p.sku}-${h.jobNumber}-${i}`} className="flex items-center gap-3 rounded-2xl bg-offline-bg/70 px-3 py-2.5">
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[13px] font-semibold">
-                    {h.qty} × {h.p.name}
-                  </span>
-                  <span className="block text-[12px] text-offline">#{h.jobNumber} · {h.waiting ? "waiting for your OK" : "bill being sent"}</span>
-                </span>
-                <span className="text-[13px] font-semibold tabular-nums">{inr(h.qty * h.p.priceInr)}</span>
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
-      <p className="mt-3 mb-1 text-[11px] font-semibold tracking-wider text-muted uppercase">Latest</p>
-      {v.moves.length ? (
-        <ul className="divide-y divide-ink/[0.05]">
-          {v.moves.slice(0, 12).map((m) => (
-            <li key={m.id} className="flex items-center gap-3 py-2.5">
-              <span
-                className={cn(
-                  "grid h-8 min-w-8 place-items-center rounded-lg px-1 text-[12px] font-bold tabular-nums",
-                  m.delta > 0 ? "bg-done-bg text-done" : m.reason === "job" ? "bg-mist text-ink" : "bg-pastel text-signal",
-                )}
-              >
-                {m.delta > 0 ? `+${m.delta}` : `−${Math.abs(m.delta)}`}
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-[13px] font-semibold">{m.name}</span>
-                <span className="block truncate text-[12px] text-muted">{moveText(m, combined)}</span>
-              </span>
-              <span className="text-[12px] text-muted tabular-nums">{clock(m.at)}</span>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="py-6 text-center text-[13px] text-muted">Nothing used or added yet.</p>
-      )}
-    </div>
-  );
-}
