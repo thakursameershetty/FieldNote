@@ -34,7 +34,13 @@ export async function putBlob(kind: BlobKind, key: string, blob: Blob, extra: Re
   const c = r2();
   if (c) {
     try {
-      const res = await c.aws.fetch(url(c.base, kind, key), { method: "PUT", body: new Uint8Array(blob.data), headers: { "content-type": blob.mime } });
+      // Sign, then send the bytes ourselves: a signed Request's body goes out as a stream with
+      // no length on some Node versions, and R2 refuses that (411).
+      const body = new Uint8Array(blob.data);
+      const signed = await c.aws.sign(url(c.base, kind, key), { method: "PUT", body, headers: { "content-type": blob.mime } });
+      const headers = new Headers(signed.headers);
+      headers.set("content-length", String(body.byteLength));
+      const res = await fetch(signed.url, { method: "PUT", headers, body });
       if (res.ok) return;
       logLine("r2_put_failed", { kind, key, status: res.status });
     } catch (e) {
