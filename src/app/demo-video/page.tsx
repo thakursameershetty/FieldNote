@@ -86,7 +86,7 @@ export default function DemoVideo() {
 
       <div data-main-video className="mt-7 rounded-[24px] shadow-[0_30px_60px_-30px_rgba(15,15,23,0.6)]">
         {ready ? (
-          <VideoPlayer src={media(`/${FILE}`)} />
+          <VideoPlayer src={media(`/${FILE}`)} fallback={`/${FILE}`} />
         ) : (
           <div className="grid aspect-video w-full place-items-center rounded-[24px] bg-ink px-6 text-center text-white/80">
             <div>

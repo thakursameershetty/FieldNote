@@ -48,7 +48,7 @@ export function Clips() {
             {c.still ? (
               <Image src={`/clips/${c.file}.jpg`} alt={c.title} width={1920} height={1080} className="aspect-video w-full object-cover" />
             ) : (
-              <VideoPlayer src={media(`/clips/${c.file}.mp4`)} poster={has(`${c.file}.jpg`) ? media(`/clips/${c.file}.jpg`) : undefined} title={c.title} rounded="rounded-none" />
+              <VideoPlayer src={media(`/clips/${c.file}.mp4`)} poster={has(`${c.file}.jpg`) ? media(`/clips/${c.file}.jpg`) : undefined} fallback={`/clips/${c.file}.mp4`} posterFallback={has(`${c.file}.jpg`) ? `/clips/${c.file}.jpg` : undefined} title={c.title} rounded="rounded-none" />
             )}
             <div className="p-5">
               <h3 className="text-[18px] font-semibold text-ink">{c.title}</h3>

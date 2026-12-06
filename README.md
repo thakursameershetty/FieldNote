@@ -61,20 +61,7 @@ The demo runs on a free Gemini API key with small daily limits. If an AI step se
 
 ## How it works
 
-```
-Phone (Next.js PWA)                         Server (Next.js)                           Google
-─────────────────────                       ────────────────                           ──────
-start call ──POST /api/live-token─────────▶ mint 1-use ephemeral token,  ────────────▶ Gemini API
-                                            locked to model, tools, job context
-mic → AudioWorklet 16 kHz PCM ─────────────────── WebSocket (token) ──────────────────▶ Gemini Live
-camera frames (when on) ──────────────────────────────────────────────────────────────▶ (gemini-3.8-live)
-agent audio 24 kHz ◀──────────────────────────────────────────────────────────────────
-toolCall ──POST /api/jobs/:id/tools/:name─▶ propose / commit / approval /
-                                            ask_supervisor / log_finding ─────────────▶ data store
-                                            (zod-validated, idempotent)
-voice notes, photos, bills ───────────────▶ gemini-3.5-flash (flash-lite fallback) ───▶ Gemini API
-offline: WAV note in IndexedDB ──later──▶   /api/process-note → same draft → one-tap commit
-```
+<p align="center"><img src="docs/architecture.svg" alt="FieldNote architecture: the technician's phone gets a one-use token from the FieldNote server, then streams mic audio and camera frames straight to Gemini Live and plays the agent's voice. Tool calls from Gemini Live go through the phone to the server's validated tool APIs, which write to the data store. Notes, photos and bills go to the server, which uses Gemini 3.5 Flash and Gemini TTS and stores files in Cloudflare R2. The supervisor's laptop uses the approvals and messages APIs." width="100%"></p>
 
 - **Voice.** The browser talks straight to the Gemini Live API with a short-lived token. The API key never reaches the phone, and no separate voice server is needed. Voice detection uses low start-of-speech sensitivity so fans and compressors don't trigger it. When the technician interrupts, all queued audio stops at once.
 - **Camera help.** The phone sends camera frames into the live call. It checks for big changes in the picture and prompts the agent to look again after the view changes, so guidance arrives without being asked. Proactive audio lets the agent stay silent when there is nothing useful to say.
@@ -108,6 +95,7 @@ A phone needs HTTPS for the microphone and camera. To test on your own phone, ru
 | `NOTE_MODEL` | `gemini-3.5-flash` | Notes, photos, bills and translation |
 | `PUBLIC_BASE_URL` | request host | Address used in WhatsApp invoice links |
 | `SUPERVISOR_PIN` | `2041` | PIN for the supervisor console |
+| `MEDIA_BASE` | | Optional CDN address for the demo page's videos and slide deck; the app's own copies are used if it is unset or unreachable |
 | `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET` | | Optional. Keeps photos, videos, camera frames and voice recordings in Cloudflare R2 so they survive restarts. Without them, files stay in the data store |
 
 ## Deploy

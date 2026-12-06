@@ -65,9 +65,40 @@ const FullIcon = ({ on }: { on: boolean }) => (
 const btn = "grid h-10 w-10 shrink-0 place-items-center rounded-full text-white transition hover:bg-white/15 active:scale-95 focus-visible:outline-2 focus-visible:outline-white";
 
 /** The demo video with FieldNote's own controls: play, time + scrubber, mute, full screen. */
-export function VideoPlayer({ src, title = "the demo", poster, rounded = "rounded-[24px]" }: { src: string; title?: string; poster?: string; rounded?: string }) {
+export function VideoPlayer({
+  src,
+  title = "the demo",
+  poster,
+  rounded = "rounded-[24px]",
+  fallback,
+  posterFallback,
+}: {
+  src: string;
+  title?: string;
+  poster?: string;
+  rounded?: string;
+  /** Same file served by this app, used if the CDN can't be reached. */
+  fallback?: string;
+  posterFallback?: string;
+}) {
   const wrap = useRef<HTMLDivElement>(null);
   const video = useRef<HTMLVideoElement>(null);
+  const [cur, setCur] = useState(src);
+  const [pic, setPic] = useState(poster);
+  const fallBack = useCallback(() => {
+    if (fallback) setCur((c) => (c === fallback ? c : fallback));
+  }, [fallback]);
+  useEffect(() => {
+    // The error may have happened before hydration, when no handler was listening.
+    const v = video.current;
+    if (v && (v.error || v.networkState === HTMLMediaElement.NETWORK_NO_SOURCE)) fallBack();
+  }, [fallBack]);
+  useEffect(() => {
+    if (!poster || !posterFallback || poster === posterFallback) return;
+    const img = new Image();
+    img.onerror = () => setPic(posterFallback);
+    img.src = poster;
+  }, [poster, posterFallback]);
   const track = useRef<HTMLDivElement>(null);
   const [playing, setPlaying] = useState(false);
   const [started, setStarted] = useState(false);
@@ -166,8 +197,9 @@ export function VideoPlayer({ src, title = "the demo", poster, rounded = "rounde
     >
       <video
         ref={video}
-        src={src}
-        poster={poster}
+        src={cur}
+        poster={pic}
+        onError={fallBack}
         playsInline
         preload="metadata"
         onClick={toggle}
