@@ -323,3 +323,11 @@ html, body, * { overscroll-behavior: none; }
 @keyframes otp-breathe {
   from { opacity: 1; }
   to { opacity: 0.25; }}
+
+/* /demo-video: the problem cards drift gently. */
+@keyframes fn-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+.fn-float { animation: fn-float 6s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .fn-float { animation: none; } }

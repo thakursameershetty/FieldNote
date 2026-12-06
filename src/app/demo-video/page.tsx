@@ -1,8 +1,8 @@
 import { existsSync } from "node:fs";
 import path from "node:path";
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
+import { Problem, Workflow } from "./Story";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
@@ -38,20 +38,13 @@ const MODELS = [
   },
 ];
 
-const FLOW = [
-  { who: "Technician", what: "Speaks on the phone", model: null },
-  { who: "Gemini 3.8 Live", what: "Understands, answers aloud, calls a tool", model: "live" },
-  { who: "FieldNote server", what: "Checks the price list and stock, updates the job", model: null },
-  { who: "Gemini 3.5 Flash", what: "Needs approval? Summarises it in Telugu for the supervisor", model: "flash" },
-  { who: "Supervisor", what: "Approves; the agent tells the technician in Hindi", model: null },
-  { who: "Done", what: "Invoice, stock and the customer’s WhatsApp, in one go", model: null },
-];
+
 
 /** The demo video for the hackathon submission, with links to try the app. */
 export default function DemoVideo() {
   const ready = existsSync(path.join(process.cwd(), "public", FILE));
   return (
-    <main className="mx-auto flex min-h-dvh max-w-4xl flex-col px-5 py-10">
+    <main className="mx-auto flex min-h-dvh max-w-6xl flex-col px-5 py-10">
       <p className="text-[13px] font-semibold uppercase tracking-[0.08em] text-signal">Build with Google Gemini · Team Cookie</p>
       <h1 className="mt-2 text-[32px] font-semibold leading-tight tracking-[-0.03em] text-ink md:text-[44px]">FieldNote</h1>
       <p className="mt-2 max-w-2xl text-[17px] text-muted">
@@ -72,16 +65,13 @@ export default function DemoVideo() {
         )}
       </div>
 
-      <section className="mt-12" aria-labelledby="how">
-        <p className="flex items-center gap-3 text-[15px] font-semibold text-muted">
-          Built with
-          <Image src="/gemini-logo.svg" alt="Gemini" width={288} height={65} unoptimized className="h-8 w-auto text-ink" />
-        </p>
-        <h2 id="how" className="mt-3 text-[24px] font-semibold tracking-[-0.02em] text-ink md:text-[28px]">
-          How FieldNote uses Gemini
-        </h2>
-        <p className="mt-2 max-w-2xl text-[15px] text-muted">Two Gemini models do all the listening, talking, reading and translating. FieldNote’s own server keeps the records.</p>
+      <Problem />
+      <Workflow />
 
+      <section className="mt-14" aria-labelledby="models">
+        <h2 id="models" className="text-[24px] font-semibold tracking-[-0.02em] text-ink md:text-[28px]">
+          The two Gemini models, in detail
+        </h2>
         <div className="mt-5 grid gap-3 md:grid-cols-2">
           {MODELS.map((m) => (
             <div key={m.id} className="rounded-[20px] border border-ink/[0.08] bg-white p-5">
@@ -100,22 +90,6 @@ export default function DemoVideo() {
           ))}
         </div>
 
-        <h3 className="mt-8 text-[17px] font-semibold text-ink">One job, start to finish</h3>
-        <ol className="mt-3 grid gap-2 md:grid-cols-3">
-          {FLOW.map((f, i) => (
-            <li
-              key={f.who}
-              className={`rounded-[18px] border p-4 ${f.model ? "border-signal/30 bg-signal/[0.06]" : "border-ink/[0.08] bg-white"}`}
-            >
-              <p className="text-[12px] font-semibold text-muted">Step {i + 1}</p>
-              <p className={`mt-1 text-[16px] font-semibold ${f.model ? "text-signal" : "text-ink"}`}>{f.who}</p>
-              <p className="mt-1 text-[14px] text-ink/75">{f.what}</p>
-            </li>
-          ))}
-        </ol>
-        <p className="mt-3 text-[13px] text-muted">
-          The phone talks to Gemini Live directly with a short-lived token from FieldNote’s server, so the API key never reaches the phone.
-        </p>
       </section>
 
       <h2 className="mt-12 text-[24px] font-semibold tracking-[-0.02em] text-ink md:text-[28px]">Try it</h2>
