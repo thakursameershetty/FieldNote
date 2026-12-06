@@ -1,0 +1,491 @@
+{
+  "business": {
+    "name": "FieldNote Demo Services",
+    "city": "Visakhapatnam"
+  },
+  "technicians": [
+    {
+      "id": "ravi",
+      "name": "Ravi",
+      "phoneMasked": "+91 98xxx xx041",
+      "toolboxId": "toolbox-3",
+      "team": "Gajuwaka",
+      "languages": [
+        "te",
+        "hi",
+        "en"
+      ]
+    },
+    {
+      "id": "imran",
+      "name": "Imran",
+      "phoneMasked": "+91 99xxx xx117",
+      "toolboxId": "toolbox-5",
+      "team": "Gajuwaka",
+      "languages": [
+        "hi",
+        "en"
+      ]
+    },
+    {
+      "id": "suresh",
+      "name": "Suresh",
+      "phoneMasked": "+91 97xxx xx362",
+      "toolboxId": "toolbox-4",
+      "team": "Gajuwaka",
+      "languages": [
+        "te",
+        "en"
+      ]
+    },
+    {
+      "id": "arjun",
+      "name": "Arjun",
+      "phoneMasked": "+91 99xxx xx217",
+      "toolboxId": "toolbox-6",
+      "team": "Kukatpally",
+      "languages": [
+        "hi",
+        "te",
+        "en"
+      ]
+    }
+  ],
+  "supervisors": [
+    {
+      "id": "lead",
+      "name": "Team lead",
+      "team": "All locations"
+    }
+  ],
+  "toolboxes": [
+    {
+      "id": "store-gajuwaka",
+      "name": "Gajuwaka store room",
+      "kind": "store",
+      "area": "Gajuwaka",
+      "stock": {
+        "CAP-35-5": 12,
+        "GAS-R32": 8,
+        "FAN-OD": 3,
+        "RELAY-FR": 10,
+        "THERM-FR": 4,
+        "DRAIN-WM": 3,
+        "BELT-WM": 6,
+        "PCB-AC": 2
+      }
+    },
+    {
+      "id": "store-kukatpally",
+      "name": "Kukatpally store room",
+      "kind": "store",
+      "area": "Kukatpally",
+      "stock": {
+        "CAP-35-5": 6,
+        "GAS-R32": 4,
+        "FAN-OD": 1,
+        "RELAY-FR": 5,
+        "THERM-FR": 2,
+        "DRAIN-WM": 2,
+        "BELT-WM": 3,
+        "PCB-AC": 1
+      }
+    },
+    {
+      "id": "toolbox-3",
+      "name": "Toolbox 3",
+      "area": "Gajuwaka",
+      "stock": {
+        "CAP-35-5": 4,
+        "GAS-R32": 3,
+        "FAN-OD": 1,
+        "RELAY-FR": 2,
+        "THERM-FR": 1,
+        "DRAIN-WM": 1,
+        "BELT-WM": 0,
+        "PCB-AC": 0
+      }
+    },
+    {
+      "id": "toolbox-5",
+      "name": "Toolbox 5",
+      "area": "Gajuwaka",
+      "stock": {
+        "CAP-35-5": 2,
+        "GAS-R32": 1,
+        "FAN-OD": 0,
+        "RELAY-FR": 3,
+        "THERM-FR": 2,
+        "DRAIN-WM": 0,
+        "BELT-WM": 1,
+        "PCB-AC": 1
+      }
+    },
+    {
+      "id": "toolbox-4",
+      "name": "Toolbox 4",
+      "area": "Gajuwaka",
+      "stock": {
+        "CAP-35-5": 3,
+        "GAS-R32": 2,
+        "FAN-OD": 1,
+        "RELAY-FR": 1,
+        "THERM-FR": 0,
+        "DRAIN-WM": 2,
+        "BELT-WM": 2,
+        "PCB-AC": 0
+      }
+    },
+    {
+      "id": "toolbox-6",
+      "name": "Toolbox 6",
+      "area": "Kukatpally",
+      "stock": {
+        "CAP-35-5": 2,
+        "GAS-R32": 2,
+        "FAN-OD": 2,
+        "RELAY-FR": 2,
+        "THERM-FR": 2,
+        "DRAIN-WM": 2,
+        "BELT-WM": 2,
+        "PCB-AC": 1
+      }
+    }
+  ],
+  "catalogue": [
+    {
+      "sku": "CAP-35-5",
+      "name": "AC run capacitor 35/5 µF",
+      "short": "capacitor",
+      "aliases": [
+        "capacitor",
+        "capacitors",
+        "run capacitor",
+        "కెపాసిటర్",
+        "कैपेसिटर",
+        "condenser capacitor"
+      ],
+      "unitPriceInr": 450,
+      "applianceTypes": [
+        "ac"
+      ],
+      "costInr": 320
+    },
+    {
+      "sku": "GAS-R32",
+      "name": "R32 gas top-up (per job)",
+      "short": "gas top-up",
+      "aliases": [
+        "gas",
+        "gas filling",
+        "gas top up",
+        "gas top-up",
+        "r32",
+        "refill",
+        "గ్యాస్",
+        "गैस"
+      ],
+      "unitPriceInr": 1800,
+      "applianceTypes": [
+        "ac"
+      ],
+      "costInr": 1260
+    },
+    {
+      "sku": "FAN-OD",
+      "name": "Outdoor fan motor",
+      "short": "fan motor",
+      "aliases": [
+        "fan motor",
+        "outdoor fan motor",
+        "outdoor fan",
+        "ఫాన్ మోటార్",
+        "फैन मोटर"
+      ],
+      "unitPriceInr": 2400,
+      "applianceTypes": [
+        "ac"
+      ],
+      "costInr": 1680
+    },
+    {
+      "sku": "RELAY-FR",
+      "name": "Fridge starter relay",
+      "short": "relay",
+      "aliases": [
+        "relay",
+        "starter relay",
+        "relays",
+        "రిలే",
+        "रिले"
+      ],
+      "unitPriceInr": 220,
+      "applianceTypes": [
+        "refrigerator"
+      ],
+      "costInr": 150
+    },
+    {
+      "sku": "THERM-FR",
+      "name": "Fridge thermostat",
+      "short": "thermostat",
+      "aliases": [
+        "thermostat",
+        "थर्मोस्टेट",
+        "థర్మోస్టాట్"
+      ],
+      "unitPriceInr": 650,
+      "applianceTypes": [
+        "refrigerator"
+      ],
+      "costInr": 450
+    },
+    {
+      "sku": "DRAIN-WM",
+      "name": "Washer drain pump",
+      "short": "drain pump",
+      "aliases": [
+        "drain pump",
+        "pump",
+        "డ్రెయిన్ పంప్",
+        "ड्रेन पंप"
+      ],
+      "unitPriceInr": 1350,
+      "applianceTypes": [
+        "washing_machine"
+      ],
+      "costInr": 940
+    },
+    {
+      "sku": "BELT-WM",
+      "name": "Washer drive belt",
+      "short": "belt",
+      "aliases": [
+        "belt",
+        "drive belt",
+        "बेल्ट",
+        "బెల్ట్"
+      ],
+      "unitPriceInr": 380,
+      "applianceTypes": [
+        "washing_machine"
+      ],
+      "costInr": 270
+    },
+    {
+      "sku": "PCB-AC",
+      "name": "AC indoor PCB",
+      "short": "PCB",
+      "aliases": [
+        "pcb",
+        "board",
+        "pcb board",
+        "indoor pcb",
+        "బోర్డ్",
+        "बोर्ड"
+      ],
+      "unitPriceInr": 3900,
+      "applianceTypes": [
+        "ac"
+      ],
+      "costInr": 2730
+    }
+  ],
+  "customers": [
+    {
+      "id": "c-rao",
+      "name": "S. Rao",
+      "phoneMasked": "+91 90xxx xx118",
+      "area": "Gajuwaka",
+      "isRepeat": true
+    },
+    {
+      "id": "c-lakshmi",
+      "name": "K. Lakshmi",
+      "phoneMasked": "+91 91xxx xx204",
+      "area": "MVP Colony",
+      "isRepeat": false
+    },
+    {
+      "id": "c-naidu",
+      "name": "P. Naidu",
+      "phoneMasked": "+91 93xxx xx377",
+      "area": "Madhurawada",
+      "isRepeat": false
+    },
+    {
+      "id": "c-khan",
+      "name": "A. Khan",
+      "phoneMasked": "+91 94xxx xx562",
+      "area": "Gajuwaka",
+      "isRepeat": true
+    },
+    {
+      "id": "c-reddy",
+      "name": "V. Reddy",
+      "phoneMasked": "+91 93xxx xx588",
+      "area": "MVP Colony",
+      "isRepeat": true
+    },
+    {
+      "id": "c-prasad",
+      "name": "M. Prasad",
+      "phoneMasked": "+91 95xxx xx731",
+      "area": "Madhurawada",
+      "isRepeat": false
+    },
+    {
+      "id": "c-srinivas",
+      "name": "K. Srinivas",
+      "phoneMasked": "+91 90xxx xx584",
+      "area": "Kukatpally",
+      "isRepeat": false
+    }
+  ],
+  "jobs": [
+    {
+      "id": "2041",
+      "number": 2041,
+      "customerId": "c-rao",
+      "technicianId": "ravi",
+      "appliance": {
+        "type": "ac",
+        "label": "Split AC",
+        "brand": "Voltas",
+        "model": "1.5 ton inverter"
+      },
+      "area": "Gajuwaka",
+      "status": "assigned",
+      "complaint": "AC not cooling, outdoor unit humming"
+    },
+    {
+      "id": "2042",
+      "number": 2042,
+      "customerId": "c-lakshmi",
+      "technicianId": "ravi",
+      "appliance": {
+        "type": "refrigerator",
+        "label": "Refrigerator",
+        "brand": "Whirlpool",
+        "model": "Double door"
+      },
+      "area": "MVP Colony",
+      "status": "assigned",
+      "complaint": "Fridge not cooling, clicking sound"
+    },
+    {
+      "id": "2043",
+      "number": 2043,
+      "customerId": "c-naidu",
+      "technicianId": "ravi",
+      "appliance": {
+        "type": "washing_machine",
+        "label": "Washing machine",
+        "brand": "LG",
+        "model": "Front load"
+      },
+      "area": "Madhurawada",
+      "status": "assigned",
+      "complaint": "Water not draining"
+    },
+    {
+      "id": "2038",
+      "number": 2038,
+      "customerId": "c-khan",
+      "technicianId": "ravi",
+      "appliance": {
+        "type": "ac",
+        "label": "Split AC",
+        "brand": "Daikin",
+        "model": "1 ton"
+      },
+      "area": "Gajuwaka",
+      "status": "assigned",
+      "complaint": "Not cooling, indoor display blinking",
+      "minutesAgoCreated": 12
+    },
+    {
+      "id": "2051",
+      "number": 2051,
+      "customerId": "c-reddy",
+      "technicianId": "imran",
+      "appliance": {
+        "type": "refrigerator",
+        "label": "Refrigerator",
+        "brand": "Samsung",
+        "model": "Single door"
+      },
+      "area": "MVP Colony",
+      "status": "in_progress",
+      "complaint": "Freezer icing up, door gasket loose",
+      "minutesAgoCreated": 40
+    },
+    {
+      "id": "2052",
+      "number": 2052,
+      "customerId": "c-prasad",
+      "technicianId": "suresh",
+      "appliance": {
+        "type": "washing_machine",
+        "label": "Washing machine",
+        "brand": "LG",
+        "model": "Front load 7 kg"
+      },
+      "area": "Madhurawada",
+      "status": "in_progress",
+      "complaint": "Drum not spinning, loud noise",
+      "minutesAgoCreated": 25
+    },
+    {
+      "id": "2044",
+      "number": 2044,
+      "customerId": "c-srinivas",
+      "technicianId": "arjun",
+      "appliance": {
+        "type": "ac",
+        "label": "Split AC",
+        "brand": "LG",
+        "model": "1 ton"
+      },
+      "area": "Kukatpally",
+      "status": "assigned",
+      "complaint": "Water dripping from the indoor unit",
+      "minutesAgoCreated": 40
+    }
+  ],
+  "approvals": [],
+  "labourDefaults": {
+    "ac": 400,
+    "refrigerator": 400,
+    "washing_machine": 350
+  },
+  "settings": {
+    "economics": {
+      "liveAudioInUsdPerMin": 0.005,
+      "liveAudioOutUsdPerMin": 0.018,
+      "liveTextInUsdPerM": 0.75,
+      "liveTextOutUsdPerM": 4.5,
+      "noteInUsdPerM": 1.5,
+      "noteOutUsdPerM": 9.0,
+      "noteAudioTokensPerSec": 32,
+      "fxInrPerUsd": 88,
+      "infraInrPerJob": 0.05,
+      "messagingInrPerJob": 0,
+      "subscriptionInrPerMonth": 499,
+      "jobsPerDay": 4,
+      "workDaysPerMonth": 26,
+      "typedMinutesPerJob": 6,
+      "spokenMinutesPerJob": 1,
+      "techHourlyInr": 120
+    },
+    "guardrails": {
+      "maxDiscountPctWithoutApproval": 5,
+      "maxTotalInrWithoutApproval": 5000
+    },
+    "session": {
+      "hardCapSec": 180,
+      "idleCloseSec": 20,
+      "approvalWaitCapSec": 480
+    }
+  }
+}

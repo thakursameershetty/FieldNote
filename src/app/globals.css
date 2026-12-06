@@ -1,26 +1,153 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/* Design tokens from the deck's slide 6 (PRD §4), plus the glass layer from the redesign. */
+@theme {
+  --color-paper: #ffffff;
+  --color-mist: #f4f6fd;
+  --color-pastel: #edf0ff;
+  --color-pastel-2: #dbe8ff;
+  --color-signal: #3370f7;
+  --color-signal-deep: #2152d9;
+  --color-signal-soft: #6b9eff;
+  --color-ink: #0f0f17;
+  --color-muted: #6b7286;
+  --color-done: #21a861;
+  --color-done-bg: #e3f7eb;
+  --color-live: #3ccf7a;
+  --color-offline: #b26a00;
+  --color-offline-bg: #fff1d6;
+  --color-danger: #d14343;
+  --color-danger-bg: #fdecec;
+  --radius-card: 28px;
+  --font-sans: var(--font-inter), var(--font-telugu), var(--font-devanagari), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+html {
+  background: var(--color-mist);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+/* body stays transparent: an opaque body would paint over the -z-10 gradient backdrop. */
+body {
+  color: var(--color-ink);
+  -webkit-tap-highlight-color: transparent;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans);
+  font-feature-settings: "cv11", "ss01";
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Frosted glass: translucent white over the blurred mesh behind it. */
+@utility glass {
+  background: rgb(255 255 255 / 0.62);
+  backdrop-filter: blur(24px) saturate(160%);
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
+  border: 1px solid rgb(255 255 255 / 0.75);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.9),
+    0 1px 2px rgb(15 15 23 / 0.04),
+    0 18px 48px -22px rgb(51 112 247 / 0.28);
+}
+
+@utility glass-strong {
+  background: rgb(255 255 255 / 0.82);
+  backdrop-filter: blur(28px) saturate(170%);
+  -webkit-backdrop-filter: blur(28px) saturate(170%);
+  border: 1px solid rgb(255 255 255 / 0.85);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 1),
+    0 1px 2px rgb(15 15 23 / 0.05),
+    0 24px 60px -24px rgb(51 112 247 / 0.32);
+}
+
+@utility mono-label {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+/* Slow drift for the background blobs. */
+/* Bottom glow: slow, GPU-only drift (transform only). */
+@keyframes glow-a {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(18%, -6%, 0) scale(1.12); }
+}
+@keyframes glow-b {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1.05); }
+  50% { transform: translate3d(-20%, -4%, 0) scale(0.92); }
+}
+@keyframes glow-c {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(0.95); }
+  50% { transform: translate3d(-10%, -10%, 0) scale(1.15); }
+}
+.glow-a { animation: glow-a 9s ease-in-out infinite; }
+.glow-b { animation: glow-b 11s ease-in-out infinite; }
+.glow-c { animation: glow-c 13s ease-in-out infinite; }
+
+@keyframes breathe {
+  0%, 100% { transform: scale(1); opacity: 0.7; }
+  50% { transform: scale(1.06); opacity: 1; }
+}
+.breathe {
+  animation: breathe 3.2s ease-in-out infinite;
+}
+
+@keyframes live-dot {
+  0%, 100% { box-shadow: 0 0 0 0 rgb(60 207 122 / 0.55); }
+  50% { box-shadow: 0 0 0 5px rgb(60 207 122 / 0); }
+}
+.live-dot {
+  animation: live-dot 1.6s ease-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .breathe,
+  .live-dot,
+  [data-drift] {
+    animation: none !important;
+  }
+}
+
+@media print {
+  /* Keep bubble colours when a job is printed or saved as PDF (white text needs its blue). */
+  * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .no-print {
+    display: none !important;
+  }
+  html,
+  body {
+    background: white;
+  }
+  @page {
+    size: A4;
+    margin: 14mm;
+  }
+}
+
+/* Horizontal chip rows that scroll without a visible bar. */
+/* No visible scrollbars anywhere: pages, sheets and lists still scroll by touch, wheel and keys. */
+* { scrollbar-width: none; }
+*::-webkit-scrollbar { display: none; width: 0; height: 0; }
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+
+/* Tiny equaliser: someone is talking. */
+@keyframes eq { 0%, 100% { height: 3px; } 50% { height: 9px; } }
+.eq-bar { height: 3px; animation: eq 0.9s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .eq-bar { animation: none; height: 6px; } }
+
+/* Chat wallpaper: a faint dot grid, like a messaging app. */
+.chat-wall {
+  background-color: #eef1f8;
+  background-image: radial-gradient(rgba(51, 112, 247, 0.07) 1px, transparent 1px);
+  background-size: 18px 18px;
 }
