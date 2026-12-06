@@ -75,7 +75,7 @@ export function VoicePicker({ open, current, onChoose, onClose }: { open: boolea
     if (i === lastLine.current && n > 1) i = (i + 1) % n;
     lastLine.current = i;
     try {
-      const res = await fetch(`/api/voice-preview?voice=${id}&lang=${lang.id}&i=${i}`);
+      const res = await fetch(`/api/voice-preview?voice=${id}&lang=${lang.id}&i=${i}&v=4`);
       if (!res.ok) throw new Error(((await res.json().catch(() => ({}))) as { error?: string }).error ?? "Preview unavailable");
       const url = URL.createObjectURL(await res.blob());
       const a = new Audio(url);

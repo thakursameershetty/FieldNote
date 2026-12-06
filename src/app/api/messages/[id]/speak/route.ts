@@ -1,6 +1,5 @@
 import type { NextRequest } from "next/server";
 import { json } from "@/lib/http";
-import { VARIANTS } from "@/lib/languages";
 import { getStore } from "@/lib/store";
 import { getBlob, putBlob } from "@/lib/blobs";
 import { speak } from "@/lib/tts";
@@ -36,8 +35,8 @@ export async function GET(req: NextRequest, ctx: RouteContext<"/api/messages/[id
   try {
     let job = inflight.get(key);
     if (!job) {
-      const label = VARIANTS[lang]?.label ?? lang;
-      job = speak(`Read this short walkie-talkie message aloud in ${label}, naturally, like a colleague on the phone. Say only the message: ${text}`, VOICE[msg.from]).then(async (out) => {
+      // Only the message: the TTS model reads any instruction aloud, in English. The script sets the language.
+      job = speak(text, VOICE[msg.from]).then(async (out) => {
         await putBlob("messageAudio", key, { data: out.data, mime: out.mime });
         logLine("message_speak", { id, lang, model: out.model, bytes: out.data.length });
         return out;
