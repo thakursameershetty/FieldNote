@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import path from "node:path";
 import type { Metadata } from "next";
-import { ChevronRight, LayoutDashboard, Smartphone } from "lucide-react";
+import { BadgeCheck, ChevronRight, Database, LayoutDashboard, RotateCcw, Smartphone } from "lucide-react";
 import Link from "next/link";
 import { Clips } from "./Clips";
 import { Dock } from "./Dock";
@@ -47,6 +47,24 @@ const MODELS = [
 
 
 
+const FACTS = [
+  {
+    Icon: BadgeCheck,
+    title: "A working app, not a mock-up",
+    body: "Everything in the video is the live app: real Gemini calls, real bills, stock and chats, on a phone and a laptop. Open it and try it yourself.",
+  },
+  {
+    Icon: Database,
+    title: "Starts with sample data",
+    body: "A small Vizag team with jobs and stock is loaded, so you can try it straight away. Add your own jobs and people alongside them.",
+  },
+  {
+    Icon: RotateCcw,
+    title: "Reset demo restores it",
+    body: "In the supervisor console (PIN 2041), Reset demo clears everything you changed and loads the sample data again.",
+  },
+];
+
 const TRY = [
   {
     href: "/",
@@ -86,7 +104,7 @@ export default function DemoVideo() {
 
       <div data-main-video className="mt-7 rounded-[24px] shadow-[0_30px_60px_-30px_rgba(15,15,23,0.6)]">
         {ready ? (
-          <VideoPlayer src={media(`/${FILE}`)} fallback={`/${FILE}`} />
+          <VideoPlayer src={media(`/${FILE}`)} fallback={`/${FILE}`} label="Watch the demo" />
         ) : (
           <div className="grid aspect-video w-full place-items-center rounded-[24px] bg-ink px-6 text-center text-white/80">
             <div>
@@ -97,6 +115,20 @@ export default function DemoVideo() {
         )}
       </div>
       <ScrollPill />
+
+      <section aria-label="About this demo" data-no-pill className="mt-6 grid gap-3 md:grid-cols-3">
+        {FACTS.map((f) => (
+          <div key={f.title} className="flex gap-3.5 rounded-[20px] border border-ink/[0.08] bg-white p-5">
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[12px] bg-signal/10 text-signal">
+              <f.Icon className="h-5 w-5" aria-hidden />
+            </span>
+            <div>
+              <p className="text-[16px] font-semibold text-ink">{f.title}</p>
+              <p className="mt-1 text-[14px] leading-relaxed text-muted">{f.body}</p>
+            </div>
+          </div>
+        ))}
+      </section>
 
       <div id="story" className="scroll-mt-0">
       <div className="hidden md:block">

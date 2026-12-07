@@ -72,6 +72,7 @@ export function VideoPlayer({
   rounded = "rounded-[24px]",
   fallback,
   posterFallback,
+  label,
 }: {
   src: string;
   title?: string;
@@ -80,6 +81,8 @@ export function VideoPlayer({
   /** Same file served by this app, used if the CDN can't be reached. */
   fallback?: string;
   posterFallback?: string;
+  /** Text beside the big play button before the first play, e.g. "Watch the demo". */
+  label?: string;
 }) {
   const wrap = useRef<HTMLDivElement>(null);
   const video = useRef<HTMLVideoElement>(null);
@@ -229,9 +232,21 @@ export function VideoPlayer({
           aria-label={started ? "Play" : `Play ${title}`}
           className={`absolute inset-x-0 top-0 grid place-items-center bg-black/20 transition hover:bg-black/10 bottom-0`}
         >
-          <span className="grid h-20 w-20 place-items-center rounded-full bg-white/95 text-ink shadow-[0_18px_40px_-12px_rgba(0,0,0,0.6)] transition group-hover:scale-105">
-            <PlayIcon className="h-8 w-8 translate-x-[1px]" />
-          </span>
+          {label && !started ? (
+            <span className="flex items-center gap-4 rounded-full bg-white/95 py-2.5 pl-2.5 pr-7 text-left text-ink shadow-[0_18px_40px_-12px_rgba(0,0,0,0.6)] backdrop-blur transition group-hover:scale-[1.03] md:gap-5 md:py-3 md:pl-3 md:pr-9">
+              <span className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-ink text-white md:h-20 md:w-20">
+                <PlayIcon className="h-6 w-6 translate-x-[1px] md:h-8 md:w-8" />
+              </span>
+              <span>
+                <span className="block text-[18px] font-semibold tracking-[-0.02em] md:text-[24px]">{label}</span>
+                <span className="mt-0.5 block text-[13px] text-muted md:text-[15px]">{dur ? `${fmt(dur)} · sound on` : "Sound on"}</span>
+              </span>
+            </span>
+          ) : (
+            <span className="grid h-20 w-20 place-items-center rounded-full bg-white/95 text-ink shadow-[0_18px_40px_-12px_rgba(0,0,0,0.6)] transition group-hover:scale-105">
+              <PlayIcon className="h-8 w-8 translate-x-[1px]" />
+            </span>
+          )}
         </button>
       )}
 
@@ -315,8 +330,11 @@ export function ScrollPill() {
     const main = document.querySelector<HTMLVideoElement>("[data-main-video] video");
     const check = () => {
       const top = story ? story.getBoundingClientRect().top + window.scrollY : 600;
-      const player = main?.parentElement?.getBoundingClientRect();
-      const overPlayer = !!player && player.top < window.innerHeight - 20 && player.bottom > window.innerHeight - 90;
+      // Stay out of the way of the player and anything else marked data-no-pill.
+      const covers = (r?: DOMRect) => !!r && r.top < window.innerHeight - 20 && r.bottom > window.innerHeight - 90;
+      const overPlayer =
+        covers(main?.parentElement?.getBoundingClientRect()) ||
+        [...document.querySelectorAll("[data-no-pill]")].some((el) => covers(el.getBoundingClientRect()));
       const playing = !!main && !main.paused;
       setShow(window.scrollY < top + window.innerHeight * 0.25 && !overPlayer && !playing);
     };
