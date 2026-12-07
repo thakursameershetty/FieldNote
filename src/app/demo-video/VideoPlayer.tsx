@@ -62,6 +62,8 @@ const FullIcon = ({ on }: { on: boolean }) => (
   </Svg>
 );
 
+const RATES = [1, 1.5, 2];
+
 const btn = "grid h-10 w-10 shrink-0 place-items-center rounded-full text-white transition hover:bg-white/15 active:scale-95 focus-visible:outline-2 focus-visible:outline-white";
 
 /** The demo video with FieldNote's own controls: play, time + scrubber, mute, full screen. */
@@ -109,6 +111,7 @@ export function VideoPlayer({
   const [dur, setDur] = useState(0);
   const [buffered, setBuffered] = useState(0);
   const [muted, setMuted] = useState(false);
+  const [rate, setRate] = useState(1);
   const [full, setFull] = useState(false);
   const [idle, setIdle] = useState(false);
   const [drag, setDrag] = useState(false);
@@ -144,6 +147,13 @@ export function VideoPlayer({
     v.muted = !v.muted;
     setMuted(v.muted);
   }, []);
+  const nextRate = () => {
+    const v = video.current;
+    if (!v) return;
+    const r = RATES[(RATES.indexOf(rate) + 1) % RATES.length];
+    v.playbackRate = r;
+    setRate(r);
+  };
 
   // Hide the bar while playing and the mouse is still.
   const wake = useCallback(() => {
@@ -214,7 +224,10 @@ export function VideoPlayer({
         onPause={() => setPlaying(false)}
         onEnded={() => setPlaying(false)}
         onTimeUpdate={(e) => !drag && setT(e.currentTarget.currentTime)}
-        onLoadedMetadata={(e) => setDur(e.currentTarget.duration)}
+        onLoadedMetadata={(e) => {
+          setDur(e.currentTarget.duration);
+          e.currentTarget.playbackRate = rate; // keep the speed if the source falls back
+        }}
         onDurationChange={(e) => setDur(e.currentTarget.duration)}
         onProgress={(e) => {
           const v = e.currentTarget;
@@ -237,10 +250,7 @@ export function VideoPlayer({
               <span className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-ink text-white md:h-20 md:w-20">
                 <PlayIcon className="h-6 w-6 translate-x-[1px] md:h-8 md:w-8" />
               </span>
-              <span>
-                <span className="block text-[18px] font-semibold tracking-[-0.02em] md:text-[24px]">{label}</span>
-                <span className="mt-0.5 block text-[13px] text-muted md:text-[15px]">{dur ? `${fmt(dur)} · sound on` : "Sound on"}</span>
-              </span>
+              <span className="text-[20px] font-semibold tracking-[-0.02em] md:text-[26px]">{label}</span>
             </span>
           ) : (
             <span className="grid h-20 w-20 place-items-center rounded-full bg-white/95 text-ink shadow-[0_18px_40px_-12px_rgba(0,0,0,0.6)] transition group-hover:scale-105">
@@ -310,6 +320,15 @@ export function VideoPlayer({
 
           <span className="w-11 shrink-0 text-[13px] font-medium tabular-nums text-white/75">{fmt(dur)}</span>
 
+          <button
+            type="button"
+            onClick={nextRate}
+            aria-label={`Playback speed ${rate}x, change speed`}
+            title="Playback speed"
+            className="h-8 shrink-0 rounded-full px-2.5 text-[13px] font-semibold tabular-nums text-white transition hover:bg-white/15 active:scale-95 focus-visible:outline-2 focus-visible:outline-white"
+          >
+            {rate}x
+          </button>
           <button type="button" onClick={toggleMute} aria-label={muted ? "Unmute" : "Mute"} className={btn}>
             <SoundIcon muted={muted} />
           </button>
