@@ -9,7 +9,7 @@ import { Dock } from "./Dock";
 import { media } from "./media";
 import { Nav } from "./Nav";
 import { ScrollStory } from "./ScrollStory";
-import { ScrollPill, VideoPlayer } from "./VideoPlayer";
+import { VideoPlayer } from "./VideoPlayer";
 import { Problem, Workflow } from "./Story";
 
 /** Where each section of the demo video starts, in seconds. */
@@ -129,9 +129,8 @@ export default function DemoVideo() {
           </div>
         )}
       </div>
-      <ScrollPill />
 
-      <section aria-label="About this demo" data-no-pill className="mt-6 grid gap-3 md:grid-cols-3">
+      <section aria-label="About this demo" className="mt-6 grid gap-3 md:grid-cols-3">
         {FACTS.map((f) => (
           <div key={f.title} className="flex gap-3.5 rounded-[20px] border border-ink/[0.08] bg-white p-5">
             <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[12px] bg-signal/10 text-signal">
@@ -145,17 +144,17 @@ export default function DemoVideo() {
         ))}
       </section>
 
-      <div id="story" className="scroll-mt-0">
-      <div className="hidden md:block">
-        <ScrollStory />
-      </div>
-      <div className="md:hidden">
-        <Problem />
-        <Workflow />
-      </div>
-      </div>
-
       <Clips />
+
+      <div id="story" className="mt-16 scroll-mt-0">
+        <div className="hidden md:block">
+          <ScrollStory />
+        </div>
+        <div className="md:hidden">
+          <Problem />
+          <Workflow />
+        </div>
+      </div>
 
       <section id="models" className="mt-14 scroll-mt-24" aria-labelledby="models-h">
         <h2 id="models-h" className="text-[24px] font-semibold tracking-[-0.02em] text-ink md:text-[28px]">

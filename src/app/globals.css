@@ -332,12 +332,3 @@ html, body, * { overscroll-behavior: none; }
 .fn-float { animation: fn-float 6s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .fn-float { animation: none; } }
 
-/* /demo-video: the "scroll" pill hops to ask for a scroll. */
-@keyframes fn-bounce {
-  0%, 100% { transform: translateY(0); }
-  45% { transform: translateY(-10px); }
-  60% { transform: translateY(0); }
-  75% { transform: translateY(-4px); }
-}
-.fn-bounce { animation: fn-bounce 1.8s ease-in-out infinite; }
-@media (prefers-reduced-motion: reduce) { .fn-bounce { animation: none; } }

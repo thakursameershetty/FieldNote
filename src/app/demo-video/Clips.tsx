@@ -40,7 +40,7 @@ export function Clips() {
   return (
     <section id="features" className="mt-16 scroll-mt-24" aria-labelledby="clips">
       <h2 id="clips" className="text-[24px] font-semibold tracking-[-0.02em] text-ink md:text-[28px]">
-        More in the app
+        Features
       </h2>
       <p className="mt-1 max-w-2xl text-[15px] text-muted">Each feature from the video, on its own. Recorded on the live app; sound on.</p>
       <div className="mt-5 grid gap-5 md:grid-cols-2">

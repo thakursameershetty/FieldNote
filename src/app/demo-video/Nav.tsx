@@ -7,8 +7,8 @@ import { LogoMark } from "@/components/Logo";
 
 const LINKS = [
   { href: "#video", label: "Video" },
-  { href: "#story", label: "How it works" },
   { href: "#features", label: "Features" },
+  { href: "#story", label: "How it works" },
   { href: "#models", label: "Gemini" },
   { href: "#try", label: "Try it" },
 ];
