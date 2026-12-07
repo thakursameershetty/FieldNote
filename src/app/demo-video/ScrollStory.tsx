@@ -5,6 +5,7 @@ import { motion, useScroll, useTransform, type MotionValue } from "motion/react"
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { LogoMark } from "@/components/Logo";
 import { Glyph, I, Sparkle } from "./Story";
+import { Arrows } from "./Arrows";
 
 /*
  * One pinned scene, driven by scroll:
@@ -102,7 +103,7 @@ const CARDS: Record<string, ReactNode> = {
     <>
       <p className="w-fit rounded-[14px] rounded-bl-sm bg-mist px-3 py-1.5 text-[13px] text-ink">Bhai, kya bola? Samajh nahi aaya</p>
       <p className="ml-auto mt-1.5 w-fit rounded-[14px] rounded-br-sm bg-signal px-3 py-1.5 text-[13px] text-white">Ardham kaaledu…</p>
-      <p className="mt-1.5 text-[11px] text-muted">Hindi ⇄ Telugu, no common language</p>
+      <p className="mt-1.5 text-[11px] text-muted"><Arrows text="Hindi ⇄ Telugu, no common language" /></p>
     </>
   ),
   jobsheet: (

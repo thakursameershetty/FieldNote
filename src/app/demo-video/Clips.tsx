@@ -3,6 +3,7 @@ import path from "node:path";
 import Image from "next/image";
 import { media } from "./media";
 import { VideoPlayer } from "./VideoPlayer";
+import { Arrows } from "./Arrows";
 
 /** Each feature from the video, on its own. A clip shows once its file is in public/clips. */
 const CLIPS: { file: string; still?: boolean; title: string; body: string; tags: string[] }[] = [
@@ -51,7 +52,7 @@ export function Clips() {
               <VideoPlayer src={media(`/clips/${c.file}.mp4`)} poster={has(`${c.file}.jpg`) ? media(`/clips/${c.file}.jpg`) : undefined} fallback={`/clips/${c.file}.mp4`} posterFallback={has(`${c.file}.jpg`) ? `/clips/${c.file}.jpg` : undefined} title={c.title} rounded="rounded-none" />
             )}
             <div className="p-5">
-              <h3 className="text-[18px] font-semibold text-ink">{c.title}</h3>
+              <h3 className="text-[18px] font-semibold text-ink"><Arrows text={c.title} /></h3>
               <p className="mt-1.5 text-[14px] leading-relaxed text-ink/75">{c.body}</p>
               <div className="mt-3 flex flex-wrap gap-1.5">
                 {c.tags.map((t) => (

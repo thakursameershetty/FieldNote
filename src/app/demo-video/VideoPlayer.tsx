@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Arrows } from "./Arrows";
 
 const fmt = (s: number) => {
   if (!Number.isFinite(s) || s < 0) s = 0;
@@ -64,6 +65,14 @@ const FullIcon = ({ on }: { on: boolean }) => (
 
 const RATES = [1, 1.5, 2];
 
+export type Chapter = { t: number; title: string };
+/** Index of the chapter playing at second `s`. */
+const chapterAt = (cs: Chapter[], s: number) => {
+  let i = 0;
+  while (i + 1 < cs.length && cs[i + 1].t <= s) i++;
+  return i;
+};
+
 const btn = "grid h-10 w-10 shrink-0 place-items-center rounded-full text-white transition hover:bg-white/15 active:scale-95 focus-visible:outline-2 focus-visible:outline-white";
 
 /** The demo video with FieldNote's own controls: play, time + scrubber, mute, full screen. */
@@ -75,6 +84,8 @@ export function VideoPlayer({
   fallback,
   posterFallback,
   label,
+  speed = 1,
+  chapters,
 }: {
   src: string;
   title?: string;
@@ -85,6 +96,10 @@ export function VideoPlayer({
   posterFallback?: string;
   /** Text beside the big play button before the first play, e.g. "Watch the demo". */
   label?: string;
+  /** Starting playback speed (one of 1, 1.5, 2). */
+  speed?: number;
+  /** Sections of the video, by start second; shown as segments on the scrubber. */
+  chapters?: Chapter[];
 }) {
   const wrap = useRef<HTMLDivElement>(null);
   const video = useRef<HTMLVideoElement>(null);
@@ -111,7 +126,23 @@ export function VideoPlayer({
   const [dur, setDur] = useState(0);
   const [buffered, setBuffered] = useState(0);
   const [muted, setMuted] = useState(false);
-  const [rate, setRate] = useState(1);
+  const [rate, setRate] = useState(speed);
+  useEffect(() => {
+    // Metadata can load before hydration, so onLoadedMetadata may never see the starting speed.
+    const v = video.current;
+    if (v) { v.defaultPlaybackRate = rate; v.playbackRate = rate; }
+  }, [rate, cur]);
+  const [menu, setMenu] = useState(false);
+  const speedBox = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!menu) return;
+    // Close the speed menu on a tap or click anywhere else.
+    const away = (e: PointerEvent) => {
+      if (!speedBox.current?.contains(e.target as Node)) setMenu(false);
+    };
+    document.addEventListener("pointerdown", away);
+    return () => document.removeEventListener("pointerdown", away);
+  }, [menu]);
   const [full, setFull] = useState(false);
   const [idle, setIdle] = useState(false);
   const [drag, setDrag] = useState(false);
@@ -147,12 +178,10 @@ export function VideoPlayer({
     v.muted = !v.muted;
     setMuted(v.muted);
   }, []);
-  const nextRate = () => {
-    const v = video.current;
-    if (!v) return;
-    const r = RATES[(RATES.indexOf(rate) + 1) % RATES.length];
-    v.playbackRate = r;
+  const pickRate = (r: number) => {
+    if (video.current) video.current.playbackRate = r;
     setRate(r);
+    setMenu(false);
   };
 
   // Hide the bar while playing and the mouse is still.
@@ -193,9 +222,15 @@ export function VideoPlayer({
   };
 
   // The glass bar appears only once the video has been played; while playing it hides when the pointer rests.
-  const shown = !playing || !idle || drag;
+  const shown = !playing || !idle || drag || menu;
   const bar = started && shown;
   const p = dur ? t / dur : 0;
+  // Scrubber segments: one per chapter, or a single one.
+  const segs = chapters?.length && dur ? chapters.map((c, i) => ({ ...c, end: i + 1 < chapters.length ? chapters[i + 1].t : dur })) : [{ t: 0, title: "", end: dur || 1 }];
+  const total = dur || 1;
+  const fillOf = (frac: number, a: number, b: number) => Math.max(0, Math.min(1, (frac * total - a) / (b - a))) * 100;
+  const nowCh = chapters?.length ? chapters[chapterAt(chapters, t)].title : "";
+  const hoverCh = chapters?.length && hover !== null ? chapters[chapterAt(chapters, hover * total)].title : "";
 
   return (
     <div
@@ -270,6 +305,11 @@ export function VideoPlayer({
           </button>
 
           <span className="w-11 shrink-0 text-right text-[13px] font-medium tabular-nums text-white">{fmt(t)}</span>
+          {nowCh && (
+            <span aria-live="polite" className="hidden max-w-[200px] shrink-0 truncate text-[13px] font-medium text-white/80 lg:block">
+              · <Arrows text={nowCh} />
+            </span>
+          )}
 
           <div
             ref={track}
@@ -279,7 +319,7 @@ export function VideoPlayer({
             aria-valuemin={0}
             aria-valuemax={Math.round(dur)}
             aria-valuenow={Math.round(t)}
-            aria-valuetext={`${fmt(t)} of ${fmt(dur)}`}
+            aria-valuetext={`${fmt(t)} of ${fmt(dur)}${nowCh ? `, ${nowCh}` : ""}`}
             onPointerDown={(e) => {
               e.currentTarget.setPointerCapture(e.pointerId);
               setDrag(true);
@@ -300,9 +340,20 @@ export function VideoPlayer({
             onPointerLeave={() => setHover(null)}
             className="group/track relative mx-2 flex h-8 flex-1 cursor-pointer touch-none items-center"
           >
-            <div className="relative h-[5px] w-full overflow-hidden rounded-full bg-white/25 transition-[height] group-hover/track:h-[7px]">
-              <div className="absolute inset-y-0 left-0 bg-white/35" style={{ width: `${buffered * 100}%` }} />
-              <div className="absolute inset-y-0 left-0 bg-signal-soft" style={{ width: `${p * 100}%` }} />
+            <div className="flex w-full gap-[3px]">
+              {segs.map((g) => {
+                const lit = hover !== null && g.title && hoverCh === g.title;
+                return (
+                  <div
+                    key={g.t}
+                    className={`relative overflow-hidden rounded-full bg-white/25 transition-[height] ${lit ? "h-[9px]" : "h-[5px] group-hover/track:h-[7px]"}`}
+                    style={{ flexGrow: g.end - g.t, flexBasis: 0 }}
+                  >
+                    <div className="absolute inset-y-0 left-0 bg-white/35" style={{ width: `${fillOf(buffered, g.t, g.end)}%` }} />
+                    <div className="absolute inset-y-0 left-0 bg-signal-soft" style={{ width: `${fillOf(p, g.t, g.end)}%` }} />
+                  </div>
+                );
+              })}
             </div>
             <span
               className={`absolute top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white shadow-md transition-transform ${drag ? "scale-110" : "scale-0 group-hover/track:scale-100"}`}
@@ -310,25 +361,59 @@ export function VideoPlayer({
             />
             {hover !== null && dur > 0 && (
               <span
-                className="pointer-events-none absolute -top-7 -translate-x-1/2 rounded-md bg-black/80 px-1.5 py-0.5 text-[12px] font-medium tabular-nums text-white"
-                style={{ left: `${hover * 100}%` }}
+                className={`pointer-events-none absolute -translate-x-1/2 whitespace-nowrap bg-black/80 text-white backdrop-blur ${hoverCh ? "-top-12 flex flex-col items-center rounded-[10px] px-2.5 py-1" : "-top-7 rounded-md px-1.5 py-0.5"}`}
+                style={{ left: hoverCh ? `clamp(70px, ${hover * 100}%, calc(100% - 70px))` : `${hover * 100}%` }}
               >
-                {fmt(hover * dur)}
+                {hoverCh && <span className="text-[12px] font-semibold"><Arrows text={hoverCh} /></span>}
+                <span className={`text-[12px] font-medium tabular-nums ${hoverCh ? "text-white/70" : ""}`}>{fmt(hover * dur)}</span>
               </span>
             )}
           </div>
 
           <span className="w-11 shrink-0 text-[13px] font-medium tabular-nums text-white/75">{fmt(dur)}</span>
 
-          <button
-            type="button"
-            onClick={nextRate}
-            aria-label={`Playback speed ${rate}x, change speed`}
-            title="Playback speed"
-            className="h-8 shrink-0 rounded-full px-2.5 text-[13px] font-semibold tabular-nums text-white transition hover:bg-white/15 active:scale-95 focus-visible:outline-2 focus-visible:outline-white"
+          <div
+            ref={speedBox}
+            className="relative shrink-0"
+            onMouseEnter={() => setMenu(true)}
+            onMouseLeave={() => setMenu(false)}
+            onKeyDown={(e) => e.key === "Escape" && setMenu(false)}
           >
-            {rate}x
-          </button>
+            <button
+              type="button"
+              onClick={() => setMenu(true)}
+              aria-label={`Playback speed: ${rate}x`}
+              aria-haspopup="menu"
+              aria-expanded={menu}
+              className="h-8 rounded-full px-2.5 text-[13px] font-semibold tabular-nums text-white transition hover:bg-white/15 active:scale-95 focus-visible:outline-2 focus-visible:outline-white"
+            >
+              {rate}x
+            </button>
+            {menu && (
+              // pb-2 bridges the gap so the menu stays open while the pointer moves up to it
+              <div className="absolute bottom-full left-1/2 -translate-x-1/2 pb-2">
+                <div
+                  role="menu"
+                  aria-label="Playback speed"
+                  className="min-w-[96px] rounded-[16px] border border-white/20 bg-black/45 p-1 shadow-[0_10px_30px_-10px_rgba(0,0,0,0.6)] backdrop-blur-2xl backdrop-saturate-150"
+                >
+                  {RATES.map((r) => (
+                    <button
+                      key={r}
+                      type="button"
+                      role="menuitemradio"
+                      aria-checked={r === rate}
+                      onClick={() => pickRate(r)}
+                      className={`flex w-full items-center justify-between gap-3 rounded-[12px] px-3 py-1.5 text-left text-[13px] font-semibold tabular-nums text-white transition hover:bg-white/15 ${r === rate ? "bg-white/10" : ""}`}
+                    >
+                      {r}x
+                      <span aria-hidden className={r === rate ? "opacity-100" : "opacity-0"}>✓</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
           <button type="button" onClick={toggleMute} aria-label={muted ? "Unmute" : "Mute"} className={btn}>
             <SoundIcon muted={muted} />
           </button>

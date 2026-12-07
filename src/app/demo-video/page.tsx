@@ -4,12 +4,27 @@ import type { Metadata } from "next";
 import { BadgeCheck, ChevronRight, Database, LayoutDashboard, RotateCcw, Smartphone } from "lucide-react";
 import Link from "next/link";
 import { Clips } from "./Clips";
+import { Arrows } from "./Arrows";
 import { Dock } from "./Dock";
 import { media } from "./media";
 import { Nav } from "./Nav";
 import { ScrollStory } from "./ScrollStory";
 import { ScrollPill, VideoPlayer } from "./VideoPlayer";
 import { Problem, Workflow } from "./Story";
+
+/** Where each section of the demo video starts, in seconds. */
+const CHAPTERS = [
+  { t: 0, title: "Meet Srinivas's team" },
+  { t: 25.1, title: "Assign a job by voice" },
+  { t: 44.6, title: "Close the job, send the bill" },
+  { t: 98.8, title: "Help on camera" },
+  { t: 126.6, title: "Ask the supervisor" },
+  { t: 158.1, title: "It reads the room" },
+  { t: 166.5, title: "Hindi ⇄ Telugu walkie" },
+  { t: 208.0, title: "Works with no signal" },
+  { t: 229.1, title: "Every language, every voice" },
+  { t: 247.8, title: "Wrap-up" },
+];
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
@@ -104,7 +119,7 @@ export default function DemoVideo() {
 
       <div data-main-video className="mt-7 rounded-[24px] shadow-[0_30px_60px_-30px_rgba(15,15,23,0.6)]">
         {ready ? (
-          <VideoPlayer src={media(`/${FILE}`)} fallback={`/${FILE}`} label="Play" />
+          <VideoPlayer src={media(`/${FILE}`)} fallback={`/${FILE}`} label="Play" speed={1.5} chapters={CHAPTERS} />
         ) : (
           <div className="grid aspect-video w-full place-items-center rounded-[24px] bg-ink px-6 text-center text-white/80">
             <div>
@@ -189,7 +204,7 @@ export default function DemoVideo() {
             <div className="relative mt-5 flex flex-wrap gap-2">
               {t.tags.map((g) => (
                 <span key={g} className="rounded-full bg-white/12 px-3 py-1 text-[12px] font-medium text-white/90 ring-1 ring-white/20">
-                  {g}
+                  <Arrows text={g} />
                 </span>
               ))}
             </div>

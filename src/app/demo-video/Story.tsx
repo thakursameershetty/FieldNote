@@ -1,6 +1,7 @@
 import Image from "next/image";
 import type { ReactNode } from "react";
 import { LogoMark } from "@/components/Logo";
+import { Arrows } from "./Arrows";
 
 /* Static line icons (lucide shapes) so this page stays a server component. */
 export const I = {
@@ -109,7 +110,7 @@ export function Problem() {
       <Float className="bottom-0 left-[16%]" tilt={2} delay={1.5}>
         <p className="w-fit rounded-[14px] rounded-bl-sm bg-mist px-3 py-1.5 text-[13px] text-ink">Bhai, kya bola? Samajh nahi aaya</p>
         <p className="ml-auto mt-1.5 w-fit rounded-[14px] rounded-br-sm bg-signal px-3 py-1.5 text-[13px] text-white">Ardham kaaledu…</p>
-        <p className="mt-1.5 text-[11px] text-muted">Hindi ⇄ Telugu, no common language</p>
+        <p className="mt-1.5 text-[11px] text-muted"><Arrows text="Hindi ⇄ Telugu, no common language" /></p>
       </Float>
 
       <Float className="bottom-[2%] right-[16%]" tilt={-2} delay={0.3}>
