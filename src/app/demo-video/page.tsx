@@ -15,15 +15,15 @@ import { Problem, Workflow } from "./Story";
 /** Where each section of the demo video starts, in seconds. */
 const CHAPTERS = [
   { t: 0, title: "Meet Srinivas's team" },
-  { t: 25.1, title: "Assign a job by voice" },
-  { t: 44.6, title: "Close the job, send the bill" },
-  { t: 98.8, title: "Help on camera" },
-  { t: 126.6, title: "Ask the supervisor" },
-  { t: 158.1, title: "It reads the room" },
-  { t: 166.5, title: "Hindi ⇄ Telugu walkie" },
-  { t: 208.0, title: "Works with no signal" },
-  { t: 229.1, title: "Every language, every voice" },
-  { t: 247.8, title: "Wrap-up" },
+  { t: 26.8, title: "Assign a job by voice" },
+  { t: 46.3, title: "Close the job, send the bill" },
+  { t: 100.5, title: "Help on camera" },
+  { t: 128.3, title: "Ask the supervisor" },
+  { t: 159.8, title: "It reads the room" },
+  { t: 168.2, title: "Hindi ⇄ Telugu walkie" },
+  { t: 209.7, title: "Works with no signal" },
+  { t: 230.8, title: "Every language, every voice" },
+  { t: 249.5, title: "Wrap-up" },
 ];
 
 export const dynamic = "force-dynamic";

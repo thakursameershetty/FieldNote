@@ -224,7 +224,7 @@ export function VideoPlayer({
   // The glass bar appears only once the video has been played; while playing it hides when the pointer rests.
   const shown = !playing || !idle || drag || menu;
   const bar = started && shown;
-  const p = dur ? t / dur : 0;
+  const p = dur ? t / dur : 0; // times on screen are divided by the speed: watch time, not video time
   // Scrubber segments: one per chapter, or a single one.
   const segs = chapters?.length && dur ? chapters.map((c, i) => ({ ...c, end: i + 1 < chapters.length ? chapters[i + 1].t : dur })) : [{ t: 0, title: "", end: dur || 1 }];
   const total = dur || 1;
@@ -304,7 +304,7 @@ export function VideoPlayer({
             {playing ? <PauseIcon /> : <PlayIcon />}
           </button>
 
-          <span className="w-11 shrink-0 text-right text-[13px] font-medium tabular-nums text-white">{fmt(t)}</span>
+          <span className="w-11 shrink-0 text-right text-[13px] font-medium tabular-nums text-white">{fmt(t / rate)}</span>
           {nowCh && (
             <span aria-live="polite" className="hidden max-w-[200px] shrink-0 truncate text-[13px] font-medium text-white/80 lg:block">
               · <Arrows text={nowCh} />
@@ -319,7 +319,7 @@ export function VideoPlayer({
             aria-valuemin={0}
             aria-valuemax={Math.round(dur)}
             aria-valuenow={Math.round(t)}
-            aria-valuetext={`${fmt(t)} of ${fmt(dur)}${nowCh ? `, ${nowCh}` : ""}`}
+            aria-valuetext={`${fmt(t / rate)} of ${fmt(dur / rate)}${nowCh ? `, ${nowCh}` : ""}`}
             onPointerDown={(e) => {
               e.currentTarget.setPointerCapture(e.pointerId);
               setDrag(true);
@@ -365,12 +365,12 @@ export function VideoPlayer({
                 style={{ left: hoverCh ? `clamp(70px, ${hover * 100}%, calc(100% - 70px))` : `${hover * 100}%` }}
               >
                 {hoverCh && <span className="text-[12px] font-semibold"><Arrows text={hoverCh} /></span>}
-                <span className={`text-[12px] font-medium tabular-nums ${hoverCh ? "text-white/70" : ""}`}>{fmt(hover * dur)}</span>
+                <span className={`text-[12px] font-medium tabular-nums ${hoverCh ? "text-white/70" : ""}`}>{fmt((hover * dur) / rate)}</span>
               </span>
             )}
           </div>
 
-          <span className="w-11 shrink-0 text-[13px] font-medium tabular-nums text-white/75">{fmt(dur)}</span>
+          <span className="w-11 shrink-0 text-[13px] font-medium tabular-nums text-white/75" title={rate !== 1 ? `${fmt(dur)} at 1x` : undefined}>{fmt(dur / rate)}</span>
 
           <div
             ref={speedBox}
