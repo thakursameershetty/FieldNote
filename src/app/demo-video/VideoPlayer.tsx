@@ -63,7 +63,19 @@ const FullIcon = ({ on }: { on: boolean }) => (
   </Svg>
 );
 
+/** Circular arrow with "10" inside: back (counter-clockwise) or forward. */
+const SkipIcon = ({ forward }: { forward?: boolean }) => (
+  <svg aria-hidden viewBox="0 0 24 24" className="h-[22px] w-[22px]" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <g transform={forward ? "translate(24 0) scale(-1 1)" : undefined}>
+      <path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1" />
+      <path d="M3.5 3.5v4.2h4.2" />
+    </g>
+    <text x="12" y="14.9" textAnchor="middle" fontSize="7.4" fontWeight="700" fill="currentColor" stroke="none" fontFamily="inherit">10</text>
+  </svg>
+);
+
 const RATES = [1, 1.5, 2];
+const SKIP = 10; // seconds of watch time: the clock on screen moves by 10 at any speed
 
 export type Chapter = { t: number; title: string };
 /** Index of the chapter playing at second `s`. */
@@ -74,6 +86,7 @@ const chapterAt = (cs: Chapter[], s: number) => {
 };
 
 const btn = "grid h-10 w-10 shrink-0 place-items-center rounded-full text-white transition hover:bg-white/15 active:scale-95 focus-visible:outline-2 focus-visible:outline-white";
+const skipBtn = `${btn.replace("grid ", "")} hidden sm:grid`; // room for them from tablet width up; arrow keys work everywhere
 
 /** The demo video with FieldNote's own controls: play, time + scrubber, mute, full screen. */
 export function VideoPlayer({
@@ -212,8 +225,8 @@ export function VideoPlayer({
     if (!v) return;
     const k = e.key.toLowerCase();
     if (k === " " || k === "k") toggle();
-    else if (k === "arrowright") seekTo(v.currentTime + 5);
-    else if (k === "arrowleft") seekTo(v.currentTime - 5);
+    else if (k === "arrowright" || k === "l") seekTo(v.currentTime + SKIP * rate);
+    else if (k === "arrowleft" || k === "j") seekTo(v.currentTime - SKIP * rate);
     else if (k === "m") toggleMute();
     else if (k === "f") toggleFull();
     else return;
@@ -302,6 +315,12 @@ export function VideoPlayer({
         <div className="flex items-center gap-1 md:gap-2">
           <button type="button" onClick={toggle} aria-label={playing ? "Pause" : "Play"} className={btn}>
             {playing ? <PauseIcon /> : <PlayIcon />}
+          </button>
+          <button type="button" onClick={() => seekTo((video.current?.currentTime ?? 0) - SKIP * rate)} aria-label={`Back ${SKIP} seconds`} title={`Back ${SKIP}s (←)`} className={skipBtn}>
+            <SkipIcon />
+          </button>
+          <button type="button" onClick={() => seekTo((video.current?.currentTime ?? 0) + SKIP * rate)} aria-label={`Forward ${SKIP} seconds`} title={`Forward ${SKIP}s (→)`} className={skipBtn}>
+            <SkipIcon forward />
           </button>
 
           <span className="w-11 shrink-0 text-right text-[13px] font-medium tabular-nums text-white">{fmt(t / rate)}</span>

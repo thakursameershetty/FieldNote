@@ -220,7 +220,7 @@ export function Workflow() {
         <span className="text-ink/40">FieldNote gathers it into one conversation</span>
         <br />
         <span className="text-ink">…and runs it on</span>{" "}
-        <Image src="/gemini-logo.svg" alt="Gemini" width={288} height={65} unoptimized className="relative -top-[0.06em] inline h-[0.82em] w-auto align-baseline text-ink" />
+        <Image src="/gemini-logo.svg" alt="Gemini" width={288} height={65} unoptimized className="inline h-[0.82em] w-auto align-[-0.108em] text-ink" />
       </h2>
 
       {/* Desktop: the block diagram */}

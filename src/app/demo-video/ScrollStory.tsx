@@ -303,7 +303,7 @@ export function ScrollStory() {
             <Fade p={p} at={T.headB2} rise={20}>
               <p className="text-ink">
                 …and runs it on{" "}
-                <Image src="/gemini-logo.svg" alt="Gemini" width={288} height={65} unoptimized className="relative -top-[3px] inline h-[42px] w-auto align-baseline" />
+                <Image src="/gemini-logo.svg" alt="Gemini" width={288} height={65} unoptimized className="inline h-[42px] w-auto align-[-5.5px]" />
               </p>
             </Fade>
           </div>
