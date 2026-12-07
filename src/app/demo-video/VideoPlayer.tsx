@@ -99,6 +99,7 @@ export function VideoPlayer({
   label,
   speed = 1,
   chapters,
+  globalKeys,
 }: {
   src: string;
   title?: string;
@@ -113,6 +114,8 @@ export function VideoPlayer({
   speed?: number;
   /** Sections of the video, by start second; shown as segments on the scrubber. */
   chapters?: Chapter[];
+  /** Space, F, M, J/K/L and the arrows control this player from anywhere on the page. */
+  globalKeys?: boolean;
 }) {
   const wrap = useRef<HTMLDivElement>(null);
   const video = useRef<HTMLVideoElement>(null);
@@ -220,11 +223,16 @@ export function VideoPlayer({
     return Math.max(0, Math.min(1, (clientX - r.left) / r.width));
   };
 
-  const onKey = (e: React.KeyboardEvent) => {
+  const onKey = (e: React.KeyboardEvent | KeyboardEvent) => {
     const v = video.current;
     if (!v) return;
     const k = e.key.toLowerCase();
-    if (k === " " || k === "k") toggle();
+    if (k === " " || k === "k") {
+      // Started from far down the page: bring the player into view first.
+      const r = wrap.current?.getBoundingClientRect();
+      if (v.paused && r && (r.bottom < 80 || r.top > window.innerHeight - 80)) wrap.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+      toggle();
+    }
     else if (k === "arrowright" || k === "l") seekTo(v.currentTime + SKIP * rate);
     else if (k === "arrowleft" || k === "j") seekTo(v.currentTime - SKIP * rate);
     else if (k === "m") toggleMute();
@@ -233,6 +241,25 @@ export function VideoPlayer({
     e.preventDefault();
     wake();
   };
+
+  // Page-wide keys for the main player: work wherever the pointer is, except while typing,
+  // with a modifier held, inside another player (it handles its own keys), or on a control reached with Tab.
+  const keyRef = useRef(onKey);
+  useEffect(() => {
+    keyRef.current = onKey;
+  });
+  useEffect(() => {
+    if (!globalKeys) return;
+    const onWin = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || (e.repeat && e.key === " ")) return;
+      const el = e.target as HTMLElement | null;
+      if (el?.closest("input, textarea, select, [contenteditable='true'], [role='menu']")) return;
+      if (el && el !== document.body && el.matches(":focus-visible") && el.closest("a, button, [role='slider']")) return;
+      keyRef.current(e);
+    };
+    window.addEventListener("keydown", onWin);
+    return () => window.removeEventListener("keydown", onWin);
+  }, [globalKeys]);
 
   // The glass bar appears only once the video has been played; while playing it hides when the pointer rests.
   const shown = !playing || !idle || drag || menu;
@@ -289,7 +316,10 @@ export function VideoPlayer({
       {!playing && (
         <button
           type="button"
-          onClick={toggle}
+          onClick={() => {
+            toggle();
+            wrap.current?.focus({ preventScroll: true }); // this button unmounts on play; keep keys with this player
+          }}
           aria-label={started ? "Play" : `Play ${title}`}
           className={`absolute inset-x-0 top-0 grid place-items-center bg-black/20 transition hover:bg-black/10 bottom-0`}
         >
