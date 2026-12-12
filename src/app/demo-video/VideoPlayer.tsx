@@ -75,6 +75,10 @@ const SkipIcon = ({ forward }: { forward?: boolean }) => (
 );
 
 const RATES = [1, 1.5, 2];
+/** Finest speed step on the slider. */
+const RATE_STEP = 0.05;
+/** "1.15x", not "1.1500000000000001x". */
+const rateLabel = (r: number) => `${+r.toFixed(2)}x`;
 const SKIP = 10; // seconds of watch time: the clock on screen moves by 10 at any speed
 
 export type Chapter = { t: number; title: string };
@@ -99,6 +103,8 @@ export function VideoPlayer({
   label,
   speed = 1,
   rates = RATES,
+  minRate = 0.5,
+  maxRate,
   chapters,
   globalKeys,
 }: {
@@ -115,6 +121,9 @@ export function VideoPlayer({
   speed?: number;
   /** Speeds offered in the menu. A video already sped up in the edit offers gentler ones. */
   rates?: number[];
+  /** The slider's range under the presets (the top defaults to the fastest preset). */
+  minRate?: number;
+  maxRate?: number;
   /** Sections of the video, by start second; shown as segments on the scrubber. */
   chapters?: Chapter[];
   /** Space, F, M, J/K/L and the arrows control this player from anywhere on the page. */
@@ -197,9 +206,14 @@ export function VideoPlayer({
     v.muted = !v.muted;
     setMuted(v.muted);
   }, []);
+  const topRate = maxRate ?? Math.max(...rates);
+  const setSpeed = (r: number) => {
+    const v = Math.min(topRate, Math.max(minRate, Math.round(r / RATE_STEP) * RATE_STEP));
+    if (video.current) video.current.playbackRate = v;
+    setRate(v);
+  };
   const pickRate = (r: number) => {
-    if (video.current) video.current.playbackRate = r;
-    setRate(r);
+    setSpeed(r);
     setMenu(false);
   };
 
@@ -229,7 +243,14 @@ export function VideoPlayer({
   const onKey = (e: React.KeyboardEvent | KeyboardEvent) => {
     const v = video.current;
     if (!v) return;
+    // The speed slider uses the arrows itself.
+    if ((e.target as HTMLElement | null)?.tagName === "INPUT") return;
     const k = e.key.toLowerCase();
+    // YouTube's keys: < slower, > faster, one slider step at a time.
+    if (k === "<" || k === ">") {
+      setSpeed(rate + (k === ">" ? RATE_STEP : -RATE_STEP));
+      return;
+    }
     if (k === " " || k === "k") {
       // Started from far down the page: bring the player into view first.
       const r = wrap.current?.getBoundingClientRect();
@@ -434,12 +455,12 @@ export function VideoPlayer({
             <button
               type="button"
               onClick={() => setMenu(true)}
-              aria-label={`Playback speed: ${rate}x`}
+              aria-label={`Playback speed: ${rateLabel(rate)}`}
               aria-haspopup="menu"
               aria-expanded={menu}
               className="h-8 rounded-full px-2.5 text-[13px] font-semibold tabular-nums text-white transition hover:bg-white/15 active:scale-95 focus-visible:outline-2 focus-visible:outline-white"
             >
-              {rate}x
+              {rateLabel(rate)}
             </button>
             {menu && (
               // pb-2 bridges the gap so the menu stays open while the pointer moves up to it
@@ -447,21 +468,43 @@ export function VideoPlayer({
                 <div
                   role="menu"
                   aria-label="Playback speed"
-                  className="min-w-[96px] rounded-[16px] border border-white/20 bg-black/45 p-1 shadow-[0_10px_30px_-10px_rgba(0,0,0,0.6)] backdrop-blur-2xl backdrop-saturate-150"
+                  className="w-[184px] rounded-[16px] border border-white/20 bg-black/45 p-1 shadow-[0_10px_30px_-10px_rgba(0,0,0,0.6)] backdrop-blur-2xl backdrop-saturate-150"
                 >
                   {rates.map((r) => (
                     <button
                       key={r}
                       type="button"
                       role="menuitemradio"
-                      aria-checked={r === rate}
+                      aria-checked={Math.abs(r - rate) < 1e-6}
                       onClick={() => pickRate(r)}
-                      className={`flex w-full items-center justify-between gap-3 rounded-[12px] px-3 py-1.5 text-left text-[13px] font-semibold tabular-nums text-white transition hover:bg-white/15 ${r === rate ? "bg-white/10" : ""}`}
+                      className={`flex w-full items-center justify-between gap-3 rounded-[12px] px-3 py-1.5 text-left text-[13px] font-semibold tabular-nums text-white transition hover:bg-white/15 ${Math.abs(r - rate) < 1e-6 ? "bg-white/10" : ""}`}
                     >
-                      {r}x
-                      <span aria-hidden className={r === rate ? "opacity-100" : "opacity-0"}>✓</span>
+                      {rateLabel(r)}
+                      <span aria-hidden className={Math.abs(r - rate) < 1e-6 ? "opacity-100" : "opacity-0"}>✓</span>
                     </button>
                   ))}
+                  {/* Any speed in between, in small steps. Stays open while dragging. */}
+                  <div className="mt-1 border-t border-white/15 px-3 pb-2 pt-2.5">
+                    <div className="flex items-center justify-between text-[12px] font-semibold tabular-nums text-white/70">
+                      <span>Custom</span>
+                      <span className="text-white">{rateLabel(rate)}</span>
+                    </div>
+                    <input
+                      type="range"
+                      min={minRate}
+                      max={topRate}
+                      step={RATE_STEP}
+                      value={rate}
+                      onChange={(e) => setSpeed(Number(e.target.value))}
+                      aria-label="Custom playback speed"
+                      aria-valuetext={rateLabel(rate)}
+                      className="mt-2 h-1.5 w-full cursor-pointer accent-white"
+                    />
+                    <div className="mt-1 flex justify-between text-[11px] tabular-nums text-white/50">
+                      <span>{rateLabel(minRate)}</span>
+                      <span>{rateLabel(topRate)}</span>
+                    </div>
+                  </div>
                 </div>
               </div>
             )}
