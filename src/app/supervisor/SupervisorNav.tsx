@@ -20,6 +20,7 @@ import { LogoMark } from "@/components/Logo";
 import { LanguageButton } from "./lang";
 import { LocationButton } from "./location";
 import { useResetDemo } from "./ui";
+import { UsageButton } from "./usage";
 
 const TABS = [
   ["/supervisor", "Approvals", MessageCircleIcon],
@@ -113,6 +114,7 @@ export function SupervisorNav() {
             )}
           </LanguageButton>
           <SoundsButton />
+          <UsageButton />
           <button
             onClick={reset}
             disabled={resetting}

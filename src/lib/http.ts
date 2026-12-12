@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { ZodError } from "zod";
 import { ToolError } from "./closeout";
+import { UsageLimitError, waitText } from "./usage";
 
 export const json = (data: unknown, status = 200) =>
   NextResponse.json(data, { status, headers: { "cache-control": "no-store" } });
@@ -15,6 +16,13 @@ export function errorResponse(e: unknown) {
         say_next: "Fix the arguments and call the tool again, or ask the technician one short question.",
       },
       400,
+    );
+  }
+  if (e instanceof UsageLimitError) {
+    const s = Math.ceil(e.retryAfterMs / 1000);
+    return NextResponse.json(
+      { ok: false, error: e.message, limit: true, retry_after_s: s, say_next: `Tell the technician FieldNote is at its usage limit and to try again in ${waitText(e.retryAfterMs)}.` },
+      { status: 429, headers: { "cache-control": "no-store", "retry-after": String(s) } },
     );
   }
   if (e instanceof ToolError) {

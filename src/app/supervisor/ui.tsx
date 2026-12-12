@@ -16,6 +16,7 @@ import { LocationSheet, locationLabel, useLocations } from "./location";
 import { pinHeaders, usePin } from "./pin";
 import { isBroadcast } from "@/lib/broadcast";
 import { SoundsRow } from "@/components/SoundsSwitch";
+import { UsageMenuRow, UsageSheetFor } from "./usage";
 
 export function useResetDemo() {
   const pin = usePin();
@@ -53,6 +54,7 @@ export function PageHeader({ title, sub, actions }: { title: string; sub?: React
   const [menu, setMenu] = useState(false);
   const [langOpen, setLangOpen] = useState(false);
   const [locOpen, setLocOpen] = useState(false);
+  const [usageOpen, setUsageOpen] = useState(false);
   const [lang] = useSupervisorLang();
   const { location, locations } = useLocations();
   const { reset, resetting } = useResetDemo();
@@ -115,6 +117,12 @@ export function PageHeader({ title, sub, actions }: { title: string; sub?: React
           }}
         />
         <SoundsRow />
+        <UsageMenuRow
+          onClick={() => {
+            setMenu(false);
+            setUsageOpen(true);
+          }}
+        />
         <SheetLink href="/" icon={<Icon icon={MicIcon} size={17} />} iconClass="bg-pastel text-signal" title="Technician view" sub="See what Ravi sees on his phone" />
         <SheetButton
           icon={<Icon icon={RotateCCWIcon} size={17} play={resetting} />}
@@ -125,6 +133,7 @@ export function PageHeader({ title, sub, actions }: { title: string; sub?: React
       </Sheet>
       <LanguageSheet open={langOpen} onClose={() => setLangOpen(false)} />
       <LocationSheet open={locOpen} onClose={() => setLocOpen(false)} />
+      <UsageSheetFor open={usageOpen} onClose={() => setUsageOpen(false)} />
     </div>
   );
 }

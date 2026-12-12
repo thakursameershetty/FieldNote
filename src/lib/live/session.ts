@@ -258,7 +258,7 @@ export class LiveController {
     const res = await fetch("/api/live-token", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ jobId: ctx.jobId, voice: ctx.voice, langs: ctx.langs }),
+      body: JSON.stringify({ jobId: ctx.jobId, voice: ctx.voice, langs: ctx.langs, resume: !!this.resumeHandle }),
     });
     const tok = await res.json();
     if (!res.ok || !tok.ok) throw new Error(tok.error ?? "Could not get a voice token");

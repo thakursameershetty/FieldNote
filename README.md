@@ -61,6 +61,12 @@ The demo runs on a free Gemini API key with small daily limits. If an AI step se
 
 ## How it works
 
+<p align="center"><img src="docs/flow.png" alt="FieldNote flow chart. What comes in: the technician's voice (Hindi, Telugu, English), camera and photos, the supervisor's Telugu voice notes, and walkie messages. Gemini 3.8 Live talks and listens in real time, sees the camera and calls tools; Gemini 3.5 Flash translates, summarises, reads photos and fills the job form. The FieldNote server checks prices and stock and writes every record. What gets done: job updated, stock counted, invoice PDF with history, the customer's WhatsApp, and the supervisor's approval." width="100%"></p>
+
+Everything the team says, shows or sends goes into one conversation. Gemini 3.8 Live handles the live call; Gemini 3.5 Flash handles translation, summaries and photos. The FieldNote server checks prices and stock and writes every record, so the job, stock, bill, customer message and approval are all done without anyone typing.
+
+### Under the hood
+
 <p align="center"><img src="docs/architecture.svg" alt="FieldNote architecture: the technician's phone gets a one-use token from the FieldNote server, then streams mic audio and camera frames straight to Gemini Live and plays the agent's voice. Tool calls from Gemini Live go through the phone to the server's validated tool APIs, which write to the data store. Notes, photos and bills go to the server, which uses Gemini 3.5 Flash and Gemini TTS and stores files in Cloudflare R2. The supervisor's laptop uses the approvals and messages APIs." width="100%"></p>
 
 - **Voice.** The browser talks straight to the Gemini Live API with a short-lived token. The API key never reaches the phone, and no separate voice server is needed. Voice detection uses low start-of-speech sensitivity so fans and compressors don't trigger it. When the technician interrupts, all queued audio stops at once.
