@@ -22,8 +22,10 @@ Use Chrome on Android for the best results, and allow the microphone and camera.
 - **Camera help.** Turn on the camera during a call. The agent watches as you work: it reads model plates, spots the part you are holding, and speaks up when something looks wrong. One switch changes it from guiding as you work to answering only when asked.
 - **Asks the supervisor for you.** When the agent needs a decision it cannot make, it sends the question with a camera picture into the supervisor's chat. It never claims to have sent something it did not.
 - **Photos and videos to the supervisor.** Send up to 6 photos or short videos (15 MB each) with a note, then carry on working. AI describes what the pictures show for the supervisor, in their language. The files are stored in Cloudflare R2.
+- **Your language, kept.** The chat opens in the language from the technician's profile (Hindi for Imran, Telugu for Ravi), opening line included. Pick another from the chat's language button (Telugu, Tenglish, Hindi, Hinglish, Tamil and more, or the original words) and the agent speaks it and keeps to it. The choice is remembered per technician, so a shared phone keeps each person's. Say *"Telugu lo matladu"* during a call and the chat and the agent switch.
 - **Walkie-talkie.** Hold to talk to the supervisor. Messages are transcribed, translated into the listener's language, and can be played in a voice in that language.
 - **Works offline.** Voice notes are saved on the phone with no signal. When the signal returns they turn into a priced draft that closes with one tap.
+- **Step-by-step guide.** **Menu → How to use FieldNote** opens `/help`: 11 swipeable slides, one feature each, with real screens. Any slide can be linked, e.g. `/help#offline`.
 - **Mobile-first.** Installs to the home screen as an app (PWA), runs full screen, and gives haptic feedback on key actions.
 
 **For the supervisor (laptop or phone)**
@@ -31,6 +33,7 @@ Use Chrome on Android for the best results, and allow the microphone and camera.
 - **Call summaries** of each approval call, in English or the supervisor's own language (one-tap toggle).
 - **Add stock from a bill.** Photograph a supplier bill, and AI reads the items, quantities and prices into stock for review before saving.
 - **Team contacts.** Add people, and edit anyone's name, phone, languages, location and toolbox. The supervisor edits their own details there too, and technicians can change their own name, phone and language from **⋯ → My details** on their phone.
+- **Gemini usage.** The sidebar shows OK, High (amber at 80% of a limit) or At limit. Open it for each model's requests left today and when the daily quota resets (1:30 PM IST). Technicians see what's left under **Menu → Gemini today**.
 - **Jobs, team, stock and analytics,** plus a per-job cost page (`/supervisor/economics`) and the noise and barge-in field-test log (`/supervisor/tests`).
 
 ## Try it (reviewer path)
@@ -43,10 +46,11 @@ Use Chrome on Android for the best results, and allow the microphone and camera.
 6. **Photos:** on any job, tap the photos button, take two or three pictures, add a note and send. They appear in the supervisor's chat with an AI description.
 7. **Offline:** on Today, open **⋯ → Offline mode**. Open **Job #2042**, tap **Record voice note** and say *"Fridge cooling ledu, relay maarchanu, oka relay vaadanu, labour four hundred."* Turn Offline mode off. The note syncs into **"1 relay · Total ₹620"**, and one tap closes the job.
 8. **Bill intake:** in the supervisor console, go to **Stock → Add from a bill** and photograph any parts bill.
+9. **Language:** switch technician to **Imran** and open **Job #2051**. The chat opens in Hindi, from his profile. Change it with the language button at the top and it stays changed. Start a call and say *"Telugu lo matladu"*: the chat and the agent move to Telugu.
 
 **Reset demo** in the supervisor console restores the sample data between takes. Field-test runs are kept.
 
-The demo runs on a free Gemini API key with small daily limits. If an AI step seems slow or fails, the daily quota is probably used up. It resets at 1:30 PM IST.
+The demo runs on a free Gemini API key with small daily limits. **Gemini usage** in the supervisor console shows what's left. At a limit, FieldNote says so and when to try again instead of hanging; voice notes still save. The daily quota resets at 1:30 PM IST.
 
 ## Measured (local tests with real Gemini, 5 Dec 2026)
 
@@ -74,6 +78,8 @@ Everything the team says, shows or sends goes into one conversation. Gemini 3.8 
 - **Two-step writes.** `propose_close_out` prices the bill, checks the guardrails and writes only a draft. The guardrails are: discount over 5%, warranty, bill over ₹5,000, and out of stock. `commit_close_out` then updates the job, toolbox stock, stock ledger and invoice together, keyed to the draft, so a repeat returns the first result instead of writing twice.
 - **Talking to the supervisor.** `request_approval` handles billing decisions and `ask_supervisor` handles everything else. Both post into the supervisor's chat with the job context and a camera picture. The agent is only allowed to say it has asked once one of these calls succeeds.
 - **Languages.** Messages, photo descriptions and call summaries are translated into the listener's language with Gemini. Spoken versions use Gemini text-to-speech in a voice distinct from the agent's.
+- **Usage limits.** Every Gemini request goes through `src/lib/usage.ts`, which counts it per model, per minute and per day (days end at midnight Pacific, when Gemini's daily quota resets). Limits come from `GEMINI_LIMITS`. A model at its limit is skipped for the fallback model; when every model is at its limit the API answers 429 with a plain "try again in N minutes" and a `retry-after`, and no request is sent. A quota error from Gemini pauses that model until it should have recovered. Reconnecting a live call already in progress is counted but never refused. Google doesn't report remaining quota to apps, so "left" is FieldNote's own count against the limits; counts are in memory and start again on deploy.
+- **Chat language.** The chat's language starts as the technician's profile language and is kept on the phone per technician. It is sent with the live-token request, and the system instruction tells the agent to speak only that language from its first line. A `set_language` tool lets the agent switch when the technician asks, and the chat follows; changing it in the app sends the running call a `LANGUAGE:` cue, and the agent switches without comment. Opening lines in Hindi, Hinglish, Telugu and Tenglish are built in (`src/lib/greetings.ts`), so they appear at once with no Gemini call; other languages are translated as before.
 - **File storage.** Photos, videos, camera frames and voice recordings go to a Cloudflare R2 bucket over its S3-compatible API (signed with `aws4fetch`), so they survive restarts and redeploys. Job records, chats and stock live in the data store. If R2 is not configured or cannot be reached, files are kept in the data store instead, and reads check both, so nothing is lost.
 - **Offline.** The phone counts as offline when the browser reports no connection, two health checks fail, or Offline mode is on. Notes are recorded as 16 kHz WAV and kept in IndexedDB (Dexie) with an outbox. The sync worker retries with a 2 s → 60 s backoff and marks items *Needs review* after 5 failures.
 - **Cost per job.** The phone meters audio seconds in and out and reads text and tool tokens from the Live usage data. The server prices each job with the formula in `src/lib/economics.ts`. Rates and the exchange rate can be edited.
@@ -101,6 +107,7 @@ A phone needs HTTPS for the microphone and camera. To test on your own phone, ru
 | `NOTE_MODEL` | `gemini-3.5-flash` | Notes, photos, bills and translation |
 | `PUBLIC_BASE_URL` | request host | Address used in WhatsApp invoice links |
 | `SUPERVISOR_PIN` | `2041` | PIN for the supervisor console |
+| `GEMINI_LIMITS` | `gemini-3.5-flash=20/d,5/m` | Request limits per model, e.g. `gemini-3.5-flash=20/d,5/m; gemini-3.5-flash-lite=1000/d,15/m; gemini-3.8-live=50/d,3/m`. Models not listed are counted but not limited |
 | `MEDIA_BASE` | | Optional CDN address for the demo page's videos and slide deck; the app's own copies are used if it is unset or unreachable |
 | `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET` | | Optional. Keeps photos, videos, camera frames and voice recordings in Cloudflare R2 so they survive restarts. Without them, files stay in the data store |
 
