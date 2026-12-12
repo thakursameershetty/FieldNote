@@ -98,6 +98,7 @@ export function VideoPlayer({
   posterFallback,
   label,
   speed = 1,
+  rates = RATES,
   chapters,
   globalKeys,
 }: {
@@ -110,8 +111,10 @@ export function VideoPlayer({
   posterFallback?: string;
   /** Text beside the big play button before the first play, e.g. "Watch the demo". */
   label?: string;
-  /** Starting playback speed (one of 1, 1.5, 2). */
+  /** Starting playback speed (one of rates). */
   speed?: number;
+  /** Speeds offered in the menu. A video already sped up in the edit offers gentler ones. */
+  rates?: number[];
   /** Sections of the video, by start second; shown as segments on the scrubber. */
   chapters?: Chapter[];
   /** Space, F, M, J/K/L and the arrows control this player from anywhere on the page. */
@@ -446,7 +449,7 @@ export function VideoPlayer({
                   aria-label="Playback speed"
                   className="min-w-[96px] rounded-[16px] border border-white/20 bg-black/45 p-1 shadow-[0_10px_30px_-10px_rgba(0,0,0,0.6)] backdrop-blur-2xl backdrop-saturate-150"
                 >
-                  {RATES.map((r) => (
+                  {rates.map((r) => (
                     <button
                       key={r}
                       type="button"
