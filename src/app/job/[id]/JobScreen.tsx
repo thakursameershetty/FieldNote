@@ -1059,6 +1059,8 @@ export function JobScreen({ id }: { id: string }) {
               since={s.approval?.since}
               readback={proposal.readback}
               sup={sup}
+              demoSec={view?.approvalRules?.demoAutoApproveSec ?? 0}
+              held={!!s.approval?.held || !!view?.approval?.heldAt}
             />
           ) : (
             <div className="flex items-center gap-3">
@@ -1067,7 +1069,11 @@ export function JobScreen({ id }: { id: string }) {
                   {proposal.readback}
                 </p>
                 <p className="text-[13px] text-white/55">
-                  {approvalStatus === "rejected"
+                  {(s.approval?.auto ?? view?.approval?.auto) === "timeout"
+                    ? `No answer from ${sup} · normal price`
+                    : (s.approval?.auto ?? view?.approval?.auto) === "demo"
+                      ? "Auto-approved (demo mode)"
+                      : approvalStatus === "rejected"
                     ? `${Sup} rejected the request`
                     : approvalStatus === "approved"
                       ? `${Sup} approved`
@@ -1095,12 +1101,13 @@ export function JobScreen({ id }: { id: string }) {
       {liveActive &&
         !offline &&
         !typing &&
-        s.suggestHold &&
+        (s.suggestHold || s.echoStrong) &&
         micMode !== "hold" && (
           <div className="relative z-10 mx-4 mb-2 flex items-center gap-3 rounded-2xl border border-amber-300/20 bg-amber-400/10 px-3 py-2 text-[13px] text-amber-100">
             <span className="min-w-0 flex-1">
-              Too loud to hear you clearly. Hold the phone close, or hold to
-              talk.
+              {s.suggestHold
+                ? "Too loud to hear you clearly. Hold the phone close, or hold to talk."
+                : "FieldNote's voice is echoing back in this room. Turn the volume down, or hold to talk."}
             </span>
             <button
               type="button"
@@ -1920,10 +1927,16 @@ function ApprovalWait({
   since,
   readback,
   sup,
+  demoSec,
+  held,
 }: {
   since?: number;
   readback: string;
   sup: string;
+  /** Demo auto-approve: seconds after the request (0 is off). */
+  demoSec: number;
+  /** Nobody answered in time and the bill can't fall back to the normal price. */
+  held: boolean;
 }) {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -1936,8 +1949,15 @@ function ApprovalWait({
       <p className="text-[16px] font-semibold tracking-[-0.01em]">{readback}</p>
       <p className="mt-0.5 flex items-center gap-1.5 text-[13px] text-amber-300">
         <Icon icon={HourglassIcon} size={14} play />
-        With {sup}{since ? ` · ${clock(sec)}` : ""}. You can keep talking.
+        {held
+          ? `No answer from ${sup}. Call them: the bill is on hold.`
+          : `With ${sup}${since ? ` · ${clock(sec)}` : ""}. You can keep talking.`}
       </p>
+      {demoSec > 0 && !held && (
+        <p className="mt-0.5 text-[12px] text-white/50">
+          Demo mode: approves itself{since ? ` in ${Math.max(0, demoSec - sec)}s` : ` after ${demoSec}s`}
+        </p>
+      )}
     </div>
   );
 }

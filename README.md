@@ -23,6 +23,7 @@ Use Chrome on Android for the best results, and allow the microphone and camera.
 - **Asks the supervisor for you.** When the agent needs a decision it cannot make, it sends the question with a camera picture into the supervisor's chat. It never claims to have sent something it did not.
 - **Photos and videos to the supervisor.** Send up to 6 photos or short videos (15 MB each) with a note, then carry on working. AI describes what the pictures show for the supervisor, in their language. The files are stored in Cloudflare R2.
 - **Your language, kept.** The chat opens in the language from the technician's profile (Hindi for Imran, Telugu for Ravi), opening line included. Pick another from the chat's language button (Telugu, Tenglish, Hindi, Hinglish, Tamil and more, or the original words) and the agent speaks it and keeps to it. The choice is remembered per technician, so a shared phone keeps each person's. Say *"Telugu lo matladu"* during a call and the chat and the agent switch.
+- **Hears you, not itself.** In small rooms and corners the phone's speaker bounces back into the mic. While FieldNote talks, it learns how much of its own voice comes back and holds that back, so it doesn't interrupt itself, and you can still cut in. If the echo is as loud as your voice, it asks you to turn the volume down or use Hold to talk.
 - **Walkie-talkie.** Hold to talk to the supervisor. Messages are transcribed, translated into the listener's language, and can be played in a voice in that language.
 - **Works offline.** Voice notes are saved on the phone with no signal. When the signal returns they turn into a priced draft that closes with one tap.
 - **Step-by-step guide.** **Menu → How to use FieldNote** opens `/help`: 11 swipeable slides, one feature each, with real screens. Any slide can be linked, e.g. `/help#offline`.
@@ -30,6 +31,8 @@ Use Chrome on Android for the best results, and allow the microphone and camera.
 
 **For the supervisor (laptop or phone)**
 - **Approvals and chats** in one place: discount, warranty and big-bill requests, and the technicians' questions, photos and voice notes. Approve or reject by tap, voice or typed reply. The decision is spoken back to the technician during the live call.
+- **When the supervisor doesn't answer** (out of coverage, busy): after 5 minutes a discount or warranty claim falls back to the normal price, so the technician can still bill and leave. Bills over the limit, stock-outs and checks stay on hold, and FieldNote tells the technician to call the supervisor. Every request card shows what will happen.
+- **Demo auto-approve.** For trying FieldNote without a supervisor at hand, requests approve themselves after 5 seconds, marked "Auto-approved (demo mode)" on both screens. On by default; turn it off in the sidebar (or the phone menu) to approve by hand. Reset demo turns it back on.
 - **Call summaries** of each approval call, in English or the supervisor's own language (one-tap toggle).
 - **Add stock from a bill.** Photograph a supplier bill, and AI reads the items, quantities and prices into stock for review before saving.
 - **Team contacts.** Add people, and edit anyone's name, phone, languages, location and toolbox. The supervisor edits their own details there too, and technicians can change their own name, phone and language from **⋯ → My details** on their phone.
@@ -41,7 +44,7 @@ Use Chrome on Android for the best results, and allow the microphone and camera.
 1. Open the live demo on a phone and allow the microphone. You are signed in as **Ravi**. Use the menu on the Today screen to switch technician.
 2. Tap **Job #2041** (Voltas split AC). Start the call and say: *"Gas leak undi, capacitor replace chesanu, toolbox nunchi oka capacitor teesukunna. Bill pampu."* Any sentence about fixing the AC works.
 3. The agent reads back **"1 capacitor · Total ₹850"**. Say *"Haa, pampu"* or tap **Yes, send**. The job closes, stock goes down by one and the invoice link is ready.
-4. **Approval:** on another job, while the agent reads back the bill, cut in with *"Aagu, aagu, repeat customer, padi percent discount ivvu."* Open the supervisor console on a laptop (PIN **2041**), tap **Approve**, and hear the agent say the new total.
+4. **Approval:** on another job, while the agent reads back the bill, cut in with *"Aagu, aagu, repeat customer, padi percent discount ivvu."* Demo auto-approve approves it after 5 seconds and the agent says the new total. To approve it yourself, open the supervisor console on a laptop (PIN **2041**), turn **Demo auto-approve** off, then tap **Approve**.
 5. **Camera help:** on **Job #2038** (Daikin AC, display blinking), turn on the camera, point it at the unit, and ask what to check.
 6. **Photos:** on any job, tap the photos button, take two or three pictures, add a note and send. They appear in the supervisor's chat with an AI description.
 7. **Offline:** on Today, open **⋯ → Offline mode**. Open **Job #2042**, tap **Record voice note** and say *"Fridge cooling ledu, relay maarchanu, oka relay vaadanu, labour four hundred."* Turn Offline mode off. The note syncs into **"1 relay · Total ₹620"**, and one tap closes the job.
@@ -142,6 +145,8 @@ The script:
 - `src/lib/live/session.ts`, `src/lib/live/audio.ts`, `public/worklets/`: browser Live session, mic, playback, barge-in, camera watching, metering.
 - `src/lib/live-config.ts`: the agent's instructions, tool declarations and voice detection settings.
 - `src/lib/closeout.ts`: part matching, pricing, guardrails, and propose/commit/approval/send.
+- `src/lib/approval-timers.ts`: demo auto-approve and the no-answer fallback.
+- `src/lib/live/gate.ts`: which mic sound reaches the model (room noise, other voices, FieldNote's own echo).
 - `src/lib/ask-supervisor.ts`, `src/lib/voice-messages.ts`, `src/lib/media-messages.ts`: questions, walkie messages and photos for the supervisor.
 - `src/lib/bill-reader.ts`, `src/lib/approval-summary.ts`: supplier bill reading and call summaries.
 - `src/lib/offline/*`: connection checks, the IndexedDB queue and the sync worker.

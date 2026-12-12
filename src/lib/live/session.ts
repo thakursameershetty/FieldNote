@@ -50,7 +50,15 @@ export interface LiveState {
   invoiceId?: string;
   invoiceUrl?: string;
   whatsappUrl?: string;
-  approval?: { id: string; status: "pending" | "approved" | "rejected" | "withdrawn"; since: number };
+  approval?: {
+    id: string;
+    status: "pending" | "approved" | "rejected" | "withdrawn";
+    since: number;
+    /** Decided by FieldNote: demo auto-approve, or no answer in time (normal price). */
+    auto?: "demo" | "timeout";
+    /** No answer in time and the bill can't fall back: on hold. */
+    held?: boolean;
+  };
   lastBargeIn?: { stopMs: number; speechToStopMs: number | null; at: number };
   /** Hold: the mic sends nothing and the session stays open (the hard cap still applies). */
   muted: boolean;
@@ -62,6 +70,8 @@ export interface LiveState {
   loud: boolean;
   /** So loud that Hold to talk is the better choice. */
   suggestHold: boolean;
+  /** The speaker echoes back about as loud as the technician: suggest lower volume or Hold to talk. */
+  echoStrong: boolean;
   /** The gate in use now (Auto picks it) and why. */
   room: { level: "normal" | "noisy" | "hold"; reason: RoomReason };
   /** Is the mic letting sound through right now. */
@@ -125,6 +135,7 @@ const initial = (): LiveState => ({
   held: false,
   loud: false,
   suggestHold: false,
+  echoStrong: false,
   room: { level: "normal", reason: "quiet" },
   gateOpen: false,
   updates: { ticket: false, stock: false, invoice: false, customer: false },
@@ -172,6 +183,7 @@ export class LiveController {
   /** When the technician last said anything (ms), to rejoin a sentence split by a pause. */
   private lastTechAt = 0;
   private deliveredApproval = new Set<string>();
+  private heldApproval = new Set<string>();
   private bargeIns: number[] = [];
   private speechOnsetWhilePlaying: number | null = null;
   private estimatedChars = 0;
@@ -398,7 +410,9 @@ export class LiveController {
       return;
     }
     // Only speech close to the phone goes through; the room is sent as silence.
-    const pass = this.gate.push(pcm, rms, now);
+    // What the speaker is playing right now, so FieldNote's own voice coming back is not sent.
+    const speaker = this.player?.playing ? (this.player.level() ?? 0) : 0;
+    const pass = this.gate.push(pcm, rms, now, speaker);
     if (pass) {
       if (rms > SPEECH_RMS || this.gate.mode === "hold") this.lastActivity = now;
       if (rms > SPEECH_RMS && this.player?.playing && this.speechOnsetWhilePlaying === null) this.speechOnsetWhilePlaying = performance.now();
@@ -414,6 +428,7 @@ export class LiveController {
     if (!!pass !== this.state.gateOpen) patch.gateOpen = !!pass;
     if (this.gate.loud !== this.state.loud) patch.loud = this.gate.loud;
     if (this.gate.suggestHold !== this.state.suggestHold) patch.suggestHold = this.gate.suggestHold;
+    if (this.gate.echoStrong !== this.state.echoStrong) patch.echoStrong = this.gate.echoStrong;
     if (this.gate.effective !== this.state.room.level || this.gate.reason !== this.state.room.reason) {
       patch.room = { level: this.gate.effective, reason: this.gate.reason };
     }
@@ -626,18 +641,37 @@ export class LiveController {
     this.approvalPoll = setInterval(async () => {
       try {
         const r = await fetch(`/api/approvals/${id}`).then((x) => x.json());
+        if (r.ok && r.approval.status === "pending" && r.holdMessage && !this.heldApproval.has(id)) {
+          // Nobody answered and the bill can't fall back to the normal price: say so once.
+          this.heldApproval.add(id);
+          this.addLine("system", "No answer from the supervisor · bill on hold", true);
+          if (this.state.approval) this.set({ approval: { ...this.state.approval, held: true } });
+          this.lastActivity = Date.now();
+          if (this.session) this.sendText(r.holdMessage);
+        }
         if (!r.ok || r.approval.status === "pending") return;
         clearInterval(this.approvalPoll);
         if (r.approval.status === "withdrawn") return;
         if (this.deliveredApproval.has(id)) return;
         this.deliveredApproval.add(id);
         const status = r.approval.status as "approved" | "rejected";
+        const auto = r.approval.auto as "demo" | "timeout" | undefined;
         this.set({
-          approval: { id, status, since: this.state.approval?.since ?? Date.now() },
+          approval: { id, status, since: this.state.approval?.since ?? Date.now(), auto },
           status: this.session ? "thinking" : this.state.status,
           proposal: this.state.proposal && r.totalInr != null ? { ...this.state.proposal, totalInr: r.totalInr, needsApproval: false } : this.state.proposal,
         });
-        this.addLine("system", status === "approved" ? "Supervisor approved" : "Supervisor rejected", true);
+        this.addLine(
+          "system",
+          auto === "demo"
+            ? "Auto-approved (demo mode)"
+            : auto === "timeout"
+              ? "No answer from the supervisor · normal price"
+              : status === "approved"
+                ? "Supervisor approved"
+                : "Supervisor rejected",
+          true,
+        );
         this.lastActivity = Date.now();
         if (this.session) this.sendText(r.message);
       } catch {

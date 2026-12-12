@@ -78,7 +78,7 @@ export const SLIDES: Slide[] = [
     img: "/help/listening.webp",
     alt: "The Listening sheet: Auto, Normal, Noisy place and Hold to talk",
     title: "It reads the room",
-    body: "On Auto it tells your voice from fans, compressors, a TV or other people. Too loud? Switch to Hold to talk.",
+    body: "On Auto it tells your voice from fans, compressors, a TV or other people, and from its own voice echoing in a small room. Too loud? Switch to Hold to talk.",
     tint: "from-[#5C6BC0] to-[#3949AB]",
   },
   {
@@ -128,7 +128,7 @@ export const SLIDES: Slide[] = [
     img: "/help/approvals-console.webp",
     alt: "The supervisor console with a discount request summarised in Telugu",
     title: "Approve in one tap",
-    body: "Discounts, warranty and big bills arrive with a summary in the supervisor's language. Approve or reject; the technician hears it at once.",
+    body: "Discounts, warranty and big bills arrive with a summary in the supervisor's language. Approve or reject; the technician hears it at once. No answer in 5 minutes? Discounts and warranty go at the normal price; big bills wait. In demo mode, requests approve themselves after 5 seconds.",
     tint: "from-[#3370F7] to-[#2152D9]",
   },
 ];
