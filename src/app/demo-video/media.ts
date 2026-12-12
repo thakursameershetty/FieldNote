@@ -5,10 +5,11 @@ import path from "node:path";
  * Where the demo page's big files (videos, posters, slide deck) are served from, in order.
  * The player (and each poster) moves down the list when a source fails.
  *
- *  1. The GitHub repo, pinned to a git tag (MEDIA_TAG), so pushes to main never change what
- *     viewers get: first jsDelivr, a CDN, for files it accepts (up to 20 MB, not .pptx), then
- *     GitHub's own raw file server, which takes any size.
- *  2. Our own CDN (MEDIA_BASE, e.g. https://media.example.com/fieldnote/v12), as a fallback.
+ *  1. Our own CDN (MEDIA_BASE, e.g. https://media.example.com/fieldnote/v12): the fastest.
+ *  2. The GitHub repo, pinned to a git tag (MEDIA_TAG), so pushes to main never change what
+ *     viewers get: jsDelivr, a CDN, for files it accepts (up to 20 MB, not .pptx), then
+ *     GitHub's own raw file server. Raw is slow for a long video, so the main demo video
+ *     skips GitHub and goes straight to this app's copy.
  *  3. This app's public/ folder, which always keeps a copy.
  *
  * New media: commit it, tag the commit (git tag media-v15 && git push origin media-v15),
@@ -32,11 +33,13 @@ function jsDelivrServes(file: string) {
 
 function sources(file: string) {
   const list: string[] = [];
-  if (tag) {
-    if (jsDelivrServes(file)) list.push(`https://cdn.jsdelivr.net/gh/${REPO}@${tag}/public${file}`);
-    list.push(`https://raw.githubusercontent.com/${REPO}/${tag}/public${file}`);
-  }
   if (base) list.push(`${base}${file}`);
+  if (tag) {
+    const jsd = jsDelivrServes(file);
+    if (jsd) list.push(`https://cdn.jsdelivr.net/gh/${REPO}@${tag}/public${file}`);
+    // A video too big for jsDelivr would crawl from raw: this app's copy is faster.
+    if (jsd || !file.endsWith(".mp4")) list.push(`https://raw.githubusercontent.com/${REPO}/${tag}/public${file}`);
+  }
   list.push(file);
   return list;
 }
