@@ -73,7 +73,7 @@ export async function jobView(jobId: string) {
     .filter((t): t is Technician => !!t)
     .map((t) => ({ id: t.id, name: t.name, languages: t.languages }));
   const sup = await supervisorProfile(store);
-  return { job, customer, technician: tech, crew, toolbox, invoice, approval, cost, catalogue, guardrails: settings.guardrails, session: settings.session, supervisor: { name: sup.name, phone: sup.phone } };
+  return { job, customer, technician: tech, crew, toolbox, invoice, approval, cost, catalogue, guardrails: settings.guardrails, session: settings.session, approvalRules: settings.approvals, supervisor: { name: sup.name, phone: sup.phone } };
 }
 
 export type TodayView = Awaited<ReturnType<typeof todayView>>;

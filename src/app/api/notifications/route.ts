@@ -1,4 +1,5 @@
 import type { NextRequest } from "next/server";
+import { settleOverdueApprovals } from "@/lib/approval-timers";
 import { onJob } from "@/lib/crew";
 import { errorResponse, json } from "@/lib/http";
 import { getStore } from "@/lib/store";
@@ -16,6 +17,7 @@ export async function GET(req: NextRequest) {
     const tech = req.nextUrl.searchParams.get("technicianId") ?? "";
     if (!/^[a-z0-9-]{1,60}$/.test(tech)) return json({ ok: false, error: "technicianId required" }, 400);
     const store = await getStore();
+    await settleOverdueApprovals(store);
     const [approvals, jobs, messages, customers] = await Promise.all([
       store.list<Approval>("approvals"),
       store.list<Job>("jobs"),
@@ -38,7 +40,7 @@ export async function GET(req: NextRequest) {
       })),
       approvals: approvals
         .filter((a) => mine.has(a.jobId) && !a.afterCommit)
-        .map((a) => ({ id: a.id, jobId: a.jobId, jobNumber: a.jobNumber, type: a.type, status: a.status, beforeInr: a.beforeInr, afterInr: a.afterInr, decidedBy: a.decidedBy })),
+        .map((a) => ({ id: a.id, jobId: a.jobId, jobNumber: a.jobNumber, type: a.type, status: a.status, beforeInr: a.beforeInr, afterInr: a.afterInr, decidedBy: a.decidedBy, auto: a.auto, heldAt: a.heldAt })),
       messages: messages
         .filter((m) => m.from === "supervisor")
         .slice(-20)

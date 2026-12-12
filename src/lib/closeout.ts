@@ -29,8 +29,8 @@ export class ToolError extends Error {
 
 export async function loadSettings(store?: DataStore): Promise<Settings> {
   const s = store ?? (await getStore());
-  const [economics, guardrails, session, labour, business] = await Promise.all(
-    ["economics", "guardrails", "session", "labour", "business"].map((k) => s.get("settings", k)),
+  const [economics, guardrails, session, labour, business, approvals] = await Promise.all(
+    ["economics", "guardrails", "session", "labour", "business", "approvals"].map((k) => s.get("settings", k)),
   );
   const strip = <T>(d: unknown) => {
     const { id: _id, ...rest } = (d ?? {}) as Record<string, unknown>;
@@ -43,8 +43,12 @@ export async function loadSettings(store?: DataStore): Promise<Settings> {
     session: strip(session),
     labourDefaults: strip(labour),
     business: strip(business),
+    approvals: { ...APPROVAL_DEFAULTS, ...strip<Partial<Settings["approvals"]>>(approvals) },
   };
 }
+
+/** Demo auto-approve is on unless the supervisor turns it off (a reset turns it back on). */
+export const APPROVAL_DEFAULTS: Settings["approvals"] = { timeoutSec: 300, demoAutoApproveSec: 5 };
 
 // ---------- Part matching ----------
 
@@ -324,7 +328,12 @@ export async function requestApproval(jobId: string, args: { draft_id: string; t
 
 // ---------- Supervisor decision ----------
 
-export async function decideApproval(approvalId: string, decision: "approved" | "rejected", by = "Supervisor") {
+export async function decideApproval(
+  approvalId: string,
+  decision: "approved" | "rejected",
+  by = "Supervisor",
+  auto?: Approval["auto"],
+) {
   const store = await getStore();
   return store.transaction(async (tx) => {
     const ap = await tx.get<Approval>("approvals", approvalId);
@@ -332,7 +341,7 @@ export async function decideApproval(approvalId: string, decision: "approved" | 
     if (ap.status !== "pending") return { approval: ap, changed: false };
     const job = await tx.get<Job>("jobs", ap.jobId);
     const decidedAt = nowIso();
-    tx.update("approvals", ap.id, { status: decision, decidedBy: by, decidedAt });
+    tx.update("approvals", ap.id, { status: decision, decidedBy: by, decidedAt, ...(auto ? { auto } : {}) });
 
     if (job?.draft && job.draft.draftId === ap.draftId) {
       const d = { ...job.draft };
@@ -353,11 +362,11 @@ export async function decideApproval(approvalId: string, decision: "approved" | 
     tx.set("events", newId("ev"), {
       jobId: ap.jobId,
       action: `approval_${decision}`,
-      payload: { approvalId: ap.id, type: ap.type, beforeInr: ap.beforeInr, afterInr: ap.afterInr, by },
+      payload: { approvalId: ap.id, type: ap.type, beforeInr: ap.beforeInr, afterInr: ap.afterInr, by, auto },
       transcriptExcerpt: ap.reasonQuote,
       at: decidedAt,
     });
-    return { approval: { ...ap, status: decision, decidedBy: by, decidedAt }, changed: true };
+    return { approval: { ...ap, status: decision, decidedBy: by, decidedAt, auto }, changed: true };
   });
 }
 
@@ -366,6 +375,9 @@ export function decisionMessage(ap: Approval, job: Job | null) {
   const d = job?.draft;
   const total = d ? inr(d.totalInr) : inr(ap.afterInr);
   const kind = { discount: "discount", warranty: "warranty claim", over_limit: "bill over the limit", stock_out: "stock-out", review: "bill check" }[ap.type];
+  if (ap.auto === "timeout") {
+    return `SUPERVISOR DECISION: NO ANSWER on the ${kind} for job #${ap.jobNumber}, so the bill falls back to the normal price: total ${total}. Tell the technician in one short sentence in his language that the supervisor did not answer in time, so the bill is at the normal price, and ask if you should send the bill at ${total} (draft_id "${ap.draftId}").`;
+  }
   if (ap.status === "approved" && ap.type === "review") {
     return `SUPERVISOR DECISION: APPROVED the ${kind} for job #${ap.jobNumber}. Total ${total}. Tell the technician in one short sentence in his language that the supervisor said OK, then ask to send the bill (draft_id "${ap.draftId}").`;
   }

@@ -18,6 +18,7 @@ import type { Approval } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { pinHeaders, usePin } from "./pin";
 import { LogoMark } from "@/components/Logo";
+import { AutoApproveButton } from "./auto-approve";
 import { LanguageButton } from "./lang";
 import { LocationButton } from "./location";
 import { useResetDemo } from "./ui";
@@ -115,6 +116,7 @@ export function SupervisorNav() {
             )}
           </LanguageButton>
           <SoundsButton />
+          <AutoApproveButton />
           <UsageButton />
           <Link
             href="/help#walkie"

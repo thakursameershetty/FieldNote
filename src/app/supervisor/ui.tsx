@@ -12,6 +12,7 @@ import { Sheet, SheetButton, SheetLink } from "@/components/Sheet";
 import { sendWalkie, useWalkie, walkieText, sendTyped } from "@/components/Walkie";
 import { cn } from "@/lib/utils";
 import { langByCode } from "@/lib/languages";
+import { AutoApproveRow } from "./auto-approve";
 import { LanguageSheet, useSupervisorLang } from "./lang";
 import { LocationSheet, locationLabel, useLocations } from "./location";
 import { pinHeaders, usePin } from "./pin";
@@ -118,6 +119,7 @@ export function PageHeader({ title, sub, actions }: { title: string; sub?: React
           }}
         />
         <SoundsRow />
+        <AutoApproveRow />
         <UsageMenuRow
           onClick={() => {
             setMenu(false);

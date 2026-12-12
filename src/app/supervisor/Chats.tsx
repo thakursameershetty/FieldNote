@@ -27,6 +27,7 @@ import type {
 } from "@/lib/types";
 import { inr } from "@/lib/util";
 import { cn } from "@/lib/utils";
+import { useApprovalRules } from "./auto-approve";
 import { useSupervisorLang } from "./lang";
 import { inLocation, teamLabel, useLocations } from "./location";
 import { pinHeaders, usePin } from "./pin";
@@ -1197,6 +1198,8 @@ function RequestBubble({
   const restock = isRestock(a);
   const pending = a.status === "pending";
   const same = a.beforeInr === a.afterInr;
+  const [rules] = useApprovalRules();
+  const ageSec = Math.floor((now - Date.parse(a.createdAt)) / 1000);
   const rows = [
     ["Found", a.fault],
     ["Did", a.workDone],
@@ -1282,6 +1285,17 @@ function RequestBubble({
               The bill already went out. The toolbox needs restocking.
             </p>
           )}
+          {pending && !restock && (
+            <p className="mt-2.5 text-[12px] text-muted">
+              {a.heldAt
+                ? "No answer in time: the bill is on hold until you decide."
+                : rules.demoAutoApproveSec > 0
+                  ? `Demo mode: approves itself in ${Math.max(0, rules.demoAutoApproveSec - ageSec)}s`
+                  : a.type === "discount" || a.type === "warranty"
+                    ? `No answer in ${Math.round(rules.timeoutSec / 60)} min: the bill goes at the normal price`
+                    : `No answer in ${Math.round(rules.timeoutSec / 60)} min: the bill stays on hold`}
+            </p>
+          )}
         </div>
 
         {pending ? (
@@ -1328,7 +1342,11 @@ function RequestBubble({
                   : "text-muted",
             )}
           >
-            {a.status === "approved"
+            {a.auto === "demo"
+              ? "✓ Auto-approved (demo mode)"
+              : a.auto === "timeout"
+                ? "No answer · billed at the normal price"
+                : a.status === "approved"
               ? restock
                 ? "✓ Noted"
                 : "✓ Approved"

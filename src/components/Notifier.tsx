@@ -20,7 +20,7 @@ const inr = (n: number) => `₹${Math.round(n).toLocaleString("en-IN")}`;
 const clip = (s: string, n = 120) => (s.length > n ? `${s.slice(0, n - 1).trimEnd()}…` : s);
 const person = (name?: string) => (name && name !== "Team lead" ? name : "Supervisor");
 
-type TechApproval = Pick<Approval, "id" | "jobId" | "jobNumber" | "type" | "status" | "beforeInr" | "afterInr" | "decidedBy">;
+type TechApproval = Pick<Approval, "id" | "jobId" | "jobNumber" | "type" | "status" | "beforeInr" | "afterInr" | "decidedBy" | "auto">;
 type TechJob = { id: string; number: number; appliance: string; area: string; complaint?: string; customer?: string; lead: boolean };
 type TechMessage = Pick<VoiceMessage, "id" | "fromName" | "jobId" | "jobNumber" | "english" | "transcript" | "translations" | "decision">;
 
@@ -78,7 +78,12 @@ export function TechnicianNotifier() {
       const onIt = pathRef.current === `/job/${a.jobId}`;
       notify(
         {
-          title: `${who} ${ok ? "approved" : "said no to"} the ${KIND[a.type]}`,
+          title:
+            a.auto === "demo"
+              ? `The ${KIND[a.type]} was auto-approved (demo mode)`
+              : a.auto === "timeout"
+                ? `No answer on the ${KIND[a.type]}: normal price`
+                : `${who} ${ok ? "approved" : "said no to"} the ${KIND[a.type]}`,
           body: [a.jobNumber && `Job #${a.jobNumber}`, ok ? `Total ${inr(a.afterInr)}` : a.type === "discount" || a.type === "warranty" ? `Total stays ${inr(a.beforeInr)}` : "Call your supervisor"]
             .filter(Boolean)
             .join(" · "),

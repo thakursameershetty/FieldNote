@@ -207,6 +207,10 @@ export interface Approval {
   afterCommit?: boolean;
   decidedBy?: string;
   decidedAt?: string;
+  /** Decided by FieldNote, not a person: "demo" auto-approve, or "timeout" (no answer, normal price). */
+  auto?: "demo" | "timeout";
+  /** No answer in time on a request that can't fall back to the normal price: the bill stays on hold. */
+  heldAt?: string;
   /** Set once the phone has told the live session about the decision. */
   deliveredAt?: string;
   createdAt: string;
@@ -273,6 +277,12 @@ export interface Settings {
   economics: EconomicsSettings;
   guardrails: { maxDiscountPctWithoutApproval: number; maxTotalInrWithoutApproval: number };
   session: { hardCapSec: number; idleCloseSec: number; approvalWaitCapSec: number };
+  /**
+   * When nobody answers a request. timeoutSec: discounts and warranty claims fall back to the
+   * normal price, other requests stay on hold. demoAutoApproveSec: 0 is off; otherwise every
+   * request is approved after that many seconds (for demos with no supervisor at hand).
+   */
+  approvals: { timeoutSec: number; demoAutoApproveSec: number };
   labourDefaults: Record<ApplianceType, number>;
   business: { name: string; city: string };
 }
