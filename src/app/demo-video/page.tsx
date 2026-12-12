@@ -15,15 +15,15 @@ import { Problem, Workflow } from "./Story";
 /** Where each section of the demo video starts, in seconds. */
 const CHAPTERS = [
   { t: 0, title: "Meet Srinivas's team" },
-  { t: 26.8, title: "Assign a job by voice" },
-  { t: 46.3, title: "Close the job, send the bill" },
-  { t: 100.5, title: "Help on camera" },
-  { t: 128.3, title: "Ask the supervisor" },
-  { t: 159.8, title: "It reads the room" },
-  { t: 168.2, title: "Hindi ⇄ Telugu walkie" },
-  { t: 209.7, title: "Works with no signal" },
-  { t: 230.8, title: "Every language, every voice" },
-  { t: 249.5, title: "Wrap-up" },
+  { t: 22.3, title: "Assign a job by voice" },
+  { t: 35.4, title: "Close the job, send the bill" },
+  { t: 70.4, title: "Help on camera" },
+  { t: 88.9, title: "Ask the supervisor" },
+  { t: 109.2, title: "It reads the room" },
+  { t: 116.4, title: "Hindi ⇄ Telugu walkie" },
+  { t: 143.5, title: "Works with no signal" },
+  { t: 162.0, title: "Every language, every voice" },
+  { t: 176.2, title: "Wrap-up" },
 ];
 
 export const dynamic = "force-dynamic";
@@ -119,7 +119,7 @@ export default function DemoVideo() {
 
       <div data-main-video className="mt-7 rounded-[24px] shadow-[0_30px_60px_-30px_rgba(15,15,23,0.6)]">
         {ready ? (
-          <VideoPlayer src={media(`/${FILE}`)} fallback={`/${FILE}`} label="Play" speed={1.5} chapters={CHAPTERS} globalKeys />
+          <VideoPlayer src={media(`/${FILE}`)} fallback={`/${FILE}`} label="Play" speed={1} chapters={CHAPTERS} globalKeys />
         ) : (
           <div className="grid aspect-video w-full place-items-center rounded-[24px] bg-ink px-6 text-center text-white/80">
             <div>
