@@ -109,6 +109,10 @@ export type UsageRow = {
   reason?: "day" | "minute" | "quota" | "slow";
   retryAfterMs?: number;
   resetsInMs: number;
+  /** When the daily count starts again (midnight California time), as an ISO time. */
+  resetsAt: string;
+  /** Requests left today, when there is a daily limit. */
+  left?: number;
 };
 
 /** Every model that has been used or has a limit, for the supervisor console. */
@@ -128,6 +132,8 @@ export function snapshot(models: string[] = [], now = Date.now()): UsageRow[] {
       level: !v.ok ? "blocked" : share >= WARN_AT ? "high" : "ok",
       ...(!v.ok && { reason: v.reason, retryAfterMs: v.retryAfterMs }),
       resetsInMs: msToDailyReset(now),
+      resetsAt: new Date(now + msToDailyReset(now)).toISOString(),
+      ...(lim.day !== undefined && { left: Math.max(0, lim.day - b.today) }),
     };
   });
 }

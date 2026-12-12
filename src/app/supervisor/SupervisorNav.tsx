@@ -9,6 +9,7 @@ import { RotateCCWIcon } from "@/components/icons/rotate-ccw";
 import { TruckIcon } from "@/components/icons/truck";
 import { UsersIcon } from "@/components/icons/users";
 import { WrenchIcon } from "@/components/icons/wrench";
+import { SparklesIcon } from "@/components/icons/sparkles";
 import { Icon } from "@/components/Icon";
 import { usePoll } from "@/hooks/usePoll";
 import { SupervisorNotifier } from "@/components/Notifier";
@@ -115,6 +116,13 @@ export function SupervisorNav() {
           </LanguageButton>
           <SoundsButton />
           <UsageButton />
+          <Link
+            href="/help#walkie"
+            className="flex min-h-11 items-center gap-3 rounded-xl px-3 text-[14px] font-medium text-muted transition hover:bg-mist hover:text-ink"
+          >
+            <Icon icon={SparklesIcon} size={17} />
+            How FieldNote works
+          </Link>
           <button
             onClick={reset}
             disabled={resetting}

@@ -6,6 +6,7 @@ import { Icon } from "@/components/Icon";
 import { LogoMark } from "@/components/Logo";
 import { MenuIcon } from "@/components/icons/menu";
 import { MicIcon } from "@/components/icons/mic";
+import { SparklesIcon } from "@/components/icons/sparkles";
 import { RotateCCWIcon } from "@/components/icons/rotate-ccw";
 import { Sheet, SheetButton, SheetLink } from "@/components/Sheet";
 import { sendWalkie, useWalkie, walkieText, sendTyped } from "@/components/Walkie";
@@ -123,6 +124,7 @@ export function PageHeader({ title, sub, actions }: { title: string; sub?: React
             setUsageOpen(true);
           }}
         />
+        <SheetLink href="/help#walkie" icon={<Icon icon={SparklesIcon} size={17} />} iconClass="bg-pastel text-signal" title="How FieldNote works" sub="A step-by-step guide to every feature" />
         <SheetLink href="/" icon={<Icon icon={MicIcon} size={17} />} iconClass="bg-pastel text-signal" title="Technician view" sub="See what Ravi sees on his phone" />
         <SheetButton
           icon={<Icon icon={RotateCCWIcon} size={17} play={resetting} />}

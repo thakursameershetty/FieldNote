@@ -128,9 +128,9 @@ const rowClass = (dark?: boolean, selected?: boolean, sub?: boolean) =>
   );
 
 /** A tappable row. */
-export function SheetButton(p: RowProps & { onClick: () => void; role?: string; "aria-checked"?: boolean }) {
+export function SheetButton(p: RowProps & { onClick: () => void; role?: string; "aria-checked"?: boolean; "aria-expanded"?: boolean }) {
   return (
-    <button type="button" role={p.role} aria-checked={p["aria-checked"]} onClick={p.onClick} className={cn(rowClass(p.dark, p.selected, !!p.sub), p.className)}>
+    <button type="button" role={p.role} aria-checked={p["aria-checked"]} aria-expanded={p["aria-expanded"]} onClick={p.onClick} className={cn(rowClass(p.dark, p.selected, !!p.sub), p.className)}>
       <RowBody {...p} />
     </button>
   );

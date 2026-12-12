@@ -19,6 +19,8 @@ type Row = {
   reason?: "day" | "minute" | "quota" | "slow";
   retryAfterMs?: number;
   resetsInMs: number;
+  resetsAt: string;
+  left?: number;
 };
 type Usage = { level: Row["level"]; rows: Row[] };
 
@@ -32,6 +34,9 @@ const wait = (ms = 0) => {
   const m = Math.ceil(ms / 60_000);
   return m < 2 ? "a minute" : m < 90 ? `${m} min` : `${Math.round(m / 60)} h`;
 };
+
+/** "1:30 PM" in the viewer's own time zone. */
+export const clock = (iso?: string) => (iso ? new Date(iso).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : "");
 
 function useUsage() {
   const pin = usePin();
@@ -50,9 +55,16 @@ function status(r: Row) {
 /** Gemini usage per model, against the server's limits. */
 function UsageSheet({ open, onClose, data }: { open: boolean; onClose: () => void; data: Usage | null }) {
   const resets = data?.rows[0]?.resetsInMs;
+  const at = clock(data?.rows[0]?.resetsAt);
   return (
     <Sheet open={open} onClose={onClose} title="Gemini usage" subtitle="Requests today on this server, per model" label="Gemini usage">
       <div className="flex flex-col gap-2.5 px-1 pb-2">
+        {at && (
+          <div className="flex items-center justify-between rounded-2xl bg-pastel px-4 py-2.5 text-[13.5px]">
+            <span className="font-medium text-ink">Daily quota resets at {at}</span>
+            <span className="tabular-nums text-muted">in {wait(resets)}</span>
+          </div>
+        )}
         {(data?.rows ?? []).map((r) => {
           const L = LEVEL[r.level];
           const pct = r.dayLimit ? Math.min(100, (r.today / r.dayLimit) * 100) : 0;
@@ -61,9 +73,16 @@ function UsageSheet({ open, onClose, data }: { open: boolean; onClose: () => voi
               <div className="flex items-baseline justify-between gap-3">
                 <p className="text-[15px] font-semibold text-ink">{r.role}</p>
                 <p className={cn("shrink-0 text-[14px] font-semibold tabular-nums", L.text)}>
-                  {r.today}
-                  {r.dayLimit !== undefined && <span className="font-medium text-muted"> / {r.dayLimit} today</span>}
-                  {r.dayLimit === undefined && <span className="font-medium text-muted"> today</span>}
+                  {r.left !== undefined ? (
+                    <>
+                      {r.left} left<span className="font-medium text-muted"> of {r.dayLimit}</span>
+                    </>
+                  ) : (
+                    <>
+                      {r.today}
+                      <span className="font-medium text-muted"> used today</span>
+                    </>
+                  )}
                 </p>
               </div>
               <p className="mt-0.5 font-mono text-[11.5px] text-muted">{r.model}</p>
@@ -73,6 +92,7 @@ function UsageSheet({ open, onClose, data }: { open: boolean; onClose: () => voi
                 </div>
               )}
               <p className={cn("mt-1.5 text-[12.5px]", r.level === "ok" ? "text-muted" : L.text)}>
+                {r.left !== undefined && `${r.today} used · `}
                 {status(r)}
                 {r.minLimit !== undefined && ` · ${r.lastMinute}/${r.minLimit} this minute`}
               </p>
@@ -81,8 +101,8 @@ function UsageSheet({ open, onClose, data }: { open: boolean; onClose: () => voi
         })}
         <p className="px-1 pt-1 text-[12.5px] leading-relaxed text-muted">
           Amber at 80% of a limit. At a limit, FieldNote stops sending requests to that model and tells the technician when to try again; voice notes
-          still save. Daily counts reset at midnight California time{resets ? ` (in ${wait(resets)})` : ""} and after a deploy. Limits are set with
-          GEMINI_LIMITS on the server.
+          still save. Gemini&apos;s daily quota resets at midnight California time; FieldNote&apos;s counts also start again after a deploy. Google
+          doesn&apos;t report remaining quota to apps, so &ldquo;left&rdquo; is FieldNote&apos;s own count against the limits set with GEMINI_LIMITS.
         </p>
       </div>
     </Sheet>
@@ -123,7 +143,7 @@ export function UsageMenuRow({ onClick }: { onClick: () => void }) {
       icon={<Icon icon={GaugeIcon} size={17} />}
       iconClass={L.tile}
       title={`Gemini usage: ${data ? L.word : "…"}`}
-      sub={busiest ? `${busiest.role}: ${busiest.today} of ${busiest.dayLimit} today` : "Requests per model, against the limits"}
+      sub={busiest ? `${busiest.role}: ${busiest.left} of ${busiest.dayLimit} left · resets ${clock(busiest.resetsAt)}` : "Requests per model, against the limits"}
       onClick={onClick}
     />
   );

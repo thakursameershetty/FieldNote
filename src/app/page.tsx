@@ -10,6 +10,7 @@ import { MyDetails } from "@/components/MyDetails";
 import { MenuIcon } from "@/components/icons/menu";
 import { WrenchIcon } from "@/components/icons/wrench";
 import { UsersIcon } from "@/components/icons/users";
+import { SparklesIcon } from "@/components/icons/sparkles";
 import { WifiOffIcon } from "@/components/icons/wifi-off";
 import { applianceIcon } from "@/components/appliance";
 import { Icon } from "@/components/Icon";
@@ -17,6 +18,7 @@ import { GlassCard, RoundButton, StatusPill, TopBar } from "@/components/glass";
 import { StatusChip } from "@/components/ui";
 import { Switch } from "@/components/controls";
 import { SoundsRow } from "@/components/SoundsSwitch";
+import { UsageLeftRow } from "@/components/UsageLeft";
 import { RadioDot, Sheet, SheetButton, SheetLabel, SheetLink } from "@/components/Sheet";
 import { useTechChosen, useTechId } from "@/hooks/useTechId";
 import { LogoMark } from "@/components/Logo";
@@ -291,6 +293,7 @@ export default function Today() {
           trailing={<Switch tone="offline" checked={conn.offlineMode} onChange={setOfflineMode} />}
         />
         <SoundsRow />
+        <UsageLeftRow />
         <SheetLink
           href="/toolbox"
           icon={<Icon icon={WrenchIcon} size={17} />}
@@ -305,6 +308,13 @@ export default function Today() {
             setMenu(false);
             setQueueOpen(true);
           }}
+        />
+        <SheetLink
+          href="/help"
+          icon={<Icon icon={SparklesIcon} size={17} />}
+          iconClass="bg-pastel text-signal"
+          title="How to use FieldNote"
+          sub="A step-by-step guide to every feature"
         />
         <SheetLink href="/supervisor" icon={<Icon icon={UsersIcon} size={17} />} title="Supervisor view" />
         {(data?.team.length ?? 0) > 1 && (
