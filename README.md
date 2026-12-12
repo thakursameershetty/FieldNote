@@ -111,7 +111,8 @@ A phone needs HTTPS for the microphone and camera. To test on your own phone, ru
 | `PUBLIC_BASE_URL` | request host | Address used in WhatsApp invoice links |
 | `SUPERVISOR_PIN` | `2041` | PIN for the supervisor console |
 | `GEMINI_LIMITS` | `gemini-3.5-flash=20/d,5/m` | Request limits per model, e.g. `gemini-3.5-flash=20/d,5/m; gemini-3.5-flash-lite=1000/d,15/m; gemini-3.8-live=50/d,3/m`. Models not listed are counted but not limited |
-| `MEDIA_BASE` | | Optional CDN address for the demo page's videos and slide deck; the app's own copies are used if it is unset or unreachable |
+| `MEDIA_TAG` | `media-v14` | Git tag the demo page loads its videos and slide deck from, through jsDelivr or GitHub's raw file server. Tag each new media version |
+| `MEDIA_BASE` | | Optional CDN address for the same files, used if GitHub can't serve them; the app's own copies come last |
 | `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET` | | Optional. Keeps photos, videos, camera frames and voice recordings in Cloudflare R2 so they survive restarts. Without them, files stay in the data store |
 
 ## Deploy
