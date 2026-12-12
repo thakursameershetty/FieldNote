@@ -32,8 +32,8 @@ export const metadata: Metadata = {
   description: "FieldNote, a voice assistant for appliance technicians in India: the demo.",
 };
 
-/** Versioned name: a copy of an older cut left on a CDN can never play under these chapters. */
-const FILE = "fieldnote-demo-v11.mp4";
+/** A name of its own (not the old cut's), so an older copy on the CDN can never play under these chapters. */
+const FILE = "fieldnote-demo-final.mp4";
 
 const MODELS = [
   {
