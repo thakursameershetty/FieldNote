@@ -7,21 +7,35 @@ const KEY = "fieldnote:translate";
 const cache = new Map<string, string>();
 const inflight = new Set<string>();
 
-/** The technician's chosen display language (null = original), kept on this phone. */
-export function useTranslatePref() {
-  const [target, setTarget] = useState<TranslateTarget | null>(null);
+/**
+ * The chat's display language, kept on this phone per technician (a shared phone keeps each
+ * person's choice). Until they pick one, it is their profile language (`fallback`).
+ * null = the original words. "Original" is remembered as a choice too.
+ */
+export function useTranslatePref(owner?: string, fallback?: string | null) {
+  const key = owner ? `${KEY}:${owner}` : KEY;
+  // undefined: nothing chosen yet on this phone, so the profile language applies.
+  const [stored, setStored] = useState<TranslateTarget | null | undefined>(undefined);
   useEffect(() => {
-    const v = localStorage.getItem(KEY);
+    const v = localStorage.getItem(key);
     // Read after hydration so server and client render the same first frame.
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (v && v in TARGETS) setTarget(v as TranslateTarget);
-  }, []);
-  const choose = useCallback((t: TranslateTarget | null) => {
-    setTarget(t);
-    if (t) localStorage.setItem(KEY, t);
-    else localStorage.removeItem(KEY);
-  }, []);
+    setStored(v === "original" ? null : v && v in TARGETS ? (v as TranslateTarget) : undefined);
+  }, [key]);
+  const target = stored === undefined ? (fallback && fallback !== "en" && fallback in TARGETS ? fallback : null) : stored;
+  const choose = useCallback(
+    (t: TranslateTarget | null) => {
+      setStored(t);
+      localStorage.setItem(key, t ?? "original");
+    },
+    [key],
+  );
   return [target, choose] as const;
+}
+
+/** Put a known translation in the cache (fixed lines that need no Gemini call). */
+export function seedTranslation(target: TranslateTarget, text: string, translated: string) {
+  cache.set(`${target}|${text}`, translated);
 }
 
 /**

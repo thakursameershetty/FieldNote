@@ -1,4 +1,4 @@
-import { DEFAULT_LANGS, LANGUAGES } from "./languages";
+import { DEFAULT_LANGS, LANGUAGES, VARIANTS } from "./languages";
 import { toolDeclarations } from "./schemas";
 
 export const SYSTEM_INSTRUCTION = `You are FieldNote, a hands-free paperwork co-pilot for home-appliance technicians in India.
@@ -78,7 +78,7 @@ function withoutJobId(p: { type: string; properties: Record<string, unknown>; re
 }
 
 /** Plain JSON for the Live API; enum values as strings so the same object works server and client side. */
-export function liveConfig(jobContext = "", vocabulary: string[] = [], voice = "Kore", langs: string[] = DEFAULT_LANGS) {
+export function liveConfig(jobContext = "", vocabulary: string[] = [], voice = "Kore", langs: string[] = DEFAULT_LANGS, chatLang?: string | null) {
   const known = LANGUAGES.filter((l) => langs.includes(l.code));
   const extra = known.filter((l) => !DEFAULT_LANGS.includes(l.code));
   // Hints for the speech recogniser: the languages technicians use, and the words that matter
@@ -95,6 +95,7 @@ export function liveConfig(jobContext = "", vocabulary: string[] = [], voice = "
       extra.length
         ? `MORE LANGUAGES: This technician also works in ${extra.map((l) => `${l.name} (${l.native}${l.mixed ? ` or ${l.mixed.label}` : ""})`).join(", ")}. Same rule: reply in the language and script style they just used, keeping technical words in English.`
         : "",
+      chatLanguageRule(chatLang),
       jobContext,
     ]
       .filter(Boolean)
@@ -130,6 +131,18 @@ export function liveConfig(jobContext = "", vocabulary: string[] = [], voice = "
     // One fixed voice for the whole call (and every reconnect), chosen by the technician.
     speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } } },
   };
+}
+
+/**
+ * The language the technician picked for their chat. It wins over "reply in the language they just used",
+ * until they ask for another one (set_language) or change it in the app ("LANGUAGE: …").
+ */
+export function chatLanguageRule(chatLang?: string | null) {
+  const v = chatLang ? VARIANTS[chatLang] : undefined;
+  const switching =
+    'If the technician asks you to talk in another language or script, call set_language with it, say one short line in the new language, and keep to it from then on. When you receive "LANGUAGE: <name>", the technician changed the chat language in the app: say nothing now, and from your next line speak only that language.';
+  if (!v) return `CHANGING LANGUAGE: ${switching}`;
+  return `CHAT LANGUAGE (this overrides the language rules above): The technician chose ${v.label} for this chat. Speak only ${v.label} (${v.prompt.replace(/\.$/, "")}) from your very first line, greeting included, and keep technical words in English. Stay in ${v.label} even if they mix in other languages; understand them and answer in ${v.label}. ${switching}`;
 }
 
 export const liveModel = () => process.env.LIVE_MODEL || "gemini-3.8-live";

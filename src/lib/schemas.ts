@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { VARIANTS } from "./languages";
 
 const lang = z.enum(["te", "hi", "en"]);
 
@@ -147,6 +148,22 @@ export const toolDeclarations = [
         quote: { type: "string", description: "The technician's own words" },
       },
       required: ["question"],
+    },
+  },
+  {
+    name: "set_language",
+    description:
+      "Call when the technician asks you to talk in another language or script, e.g. 'Telugu lo matladu', 'Hindi mein bolo', 'talk in English', 'English letters lo raayi'. Switches their chat to it. Then answer in that language and keep to it until they ask again.",
+    parameters: {
+      type: "object",
+      properties: {
+        language: {
+          type: "string",
+          enum: Object.keys(VARIANTS),
+          description: "te = Telugu script, te-latn = Tenglish (Telugu in English letters), hi = Hindi script, hi-latn = Hinglish, en = English; the same pattern for the other languages.",
+        },
+      },
+      required: ["language"],
     },
   },
   {

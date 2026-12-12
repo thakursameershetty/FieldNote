@@ -57,7 +57,7 @@ export function Sheet({
             aria-modal="true"
             aria-label={label ?? (typeof title === "string" ? title : "Menu")}
             className={cn(
-              "mx-auto flex max-h-[85%] w-full max-w-md flex-col rounded-t-[28px] p-5 pb-[max(env(safe-area-inset-bottom),28px)] shadow-2xl",
+              "mx-auto flex max-h-[85%] w-full max-w-md flex-col rounded-t-[28px] p-5 pb-[max(calc(env(safe-area-inset-bottom)-26px),2px)] shadow-2xl",
               dark ? "bg-[#17171F] text-white" : "bg-white text-ink",
             )}
             initial={{ y: "100%" }}
@@ -76,7 +76,8 @@ export function Sheet({
                 {aside}
               </div>
             )}
-            <div className="-mx-1.5 mt-2 flex min-h-0 flex-col gap-2 overflow-y-auto overscroll-none px-1.5 py-1.5 [&>*]:shrink-0">{children}</div>
+            {/* Bottom padding inside the scroller, and at the sides, so a button's shadow isn't clipped; the sheet's own padding is that much less. */}
+            <div className="-mx-5 mt-2 flex min-h-0 flex-col gap-2 overflow-y-auto overscroll-none px-5 pb-8 pt-1.5 [&>*]:shrink-0">{children}</div>
           </motion.div>
         </motion.div>
       )}

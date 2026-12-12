@@ -1,6 +1,7 @@
 "use client";
 
 import { GoogleGenAI, type LiveServerMessage, type Session } from "@google/genai";
+import { VARIANTS } from "@/lib/languages";
 import { base64ToBytes, bytesToBase64, MicCapture, PcmPlayer, type MicInfo } from "./audio";
 import { SpeechGate, type MicMode, type RoomReason } from "./gate";
 
@@ -37,6 +38,8 @@ export interface Proposal {
 
 export interface LiveState {
   status: LiveStatus;
+  /** The technician asked FieldNote to switch language (set_language): the chat follows. */
+  langSwitch?: { lang: string; at: number };
   error?: string;
   lines: Line[];
   micLevel: number;
@@ -90,6 +93,8 @@ export interface JobContext {
   langs?: string[];
   /** Who is holding the phone (a helper on a crew job talks as themselves). */
   techId?: string;
+  /** The chat language they picked (VARIANTS id); null = whatever they speak. */
+  chatLang?: string | null;
   /** Opened for repair help: the agent greets for that, not for the bill. */
   help?: boolean;
 }
@@ -258,7 +263,7 @@ export class LiveController {
     const res = await fetch("/api/live-token", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ jobId: ctx.jobId, voice: ctx.voice, langs: ctx.langs, resume: !!this.resumeHandle }),
+      body: JSON.stringify({ jobId: ctx.jobId, voice: ctx.voice, langs: ctx.langs, resume: !!this.resumeHandle, chatLang: ctx.chatLang ?? null }),
     });
     const tok = await res.json();
     if (!res.ok || !tok.ok) throw new Error(tok.error ?? "Could not get a voice token");
@@ -524,8 +529,28 @@ export class LiveController {
       this.set({ status: this.state.approval?.status === "pending" ? "waiting_approval" : "listening" });
   }
 
+  /**
+   * The technician changed the chat language in the app. Reconnects ask for it from the start;
+   * a call that is on now is told once, and switches without saying anything.
+   */
+  setChatLang(lang: string | null) {
+    if (!this.ctx || this.ctx.chatLang === lang) return;
+    this.ctx.chatLang = lang;
+    if (this.session && this.state.status !== "connecting") {
+      this.sendText(`LANGUAGE: ${lang ? (VARIANTS[lang]?.label ?? lang) : "whatever language the technician speaks"}`);
+    }
+  }
+
   /** Runs a tool against our API and updates the UI. Public so taps can do the same as voice. */
   async callTool(name: string, args: Record<string, unknown>, fromModel = false) {
+    // Switching language happens on the phone: the chat follows, and the next reconnect keeps it.
+    if (name === "set_language") {
+      const lang = String(args.language ?? "");
+      if (!VARIANTS[lang]) return { ok: false, error: `Unknown language ${lang}`, say_next: "Ask which language they want, in one short line." };
+      if (this.ctx) this.ctx.chatLang = lang;
+      this.set({ langSwitch: { lang, at: Date.now() } });
+      return { ok: true, language: VARIANTS[lang].label, say_next: `Say one short line in ${VARIANTS[lang].label} and keep to it from now on.` };
+    }
     const jobId = this.ctx!.jobId;
     let result: Record<string, unknown>;
     // A finding carries what the camera saw at that moment, and who is holding the phone.

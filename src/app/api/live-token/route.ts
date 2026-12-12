@@ -14,6 +14,8 @@ const Body = z.object({
   langs: z.array(z.string().max(8)).max(20).optional(),
   /** Reconnecting a call that is already going: counted, but never refused mid-call. */
   resume: z.boolean().optional(),
+  /** The chat language the technician picked (a VARIANTS id, e.g. "hi" or "te-latn"); null = as they speak. */
+  chatLang: z.string().max(12).nullish(),
 });
 
 /**
@@ -22,7 +24,7 @@ const Body = z.object({
  */
 export async function POST(req: NextRequest) {
   try {
-    const { jobId, voice = DEFAULT_VOICE, langs, resume } = Body.parse(await req.json());
+    const { jobId, voice = DEFAULT_VOICE, langs, resume, chatLang } = Body.parse(await req.json());
     const apiKey = process.env.GEMINI_API_KEY;
     if (!apiKey) return json({ ok: false, error: "GEMINI_API_KEY is not set on the server" }, 503);
 
@@ -32,7 +34,7 @@ export async function POST(req: NextRequest) {
     if (!v.ok && !resume) throw new UsageLimitError(v.retryAfterMs, "voice calls");
     const context = await jobContextText(jobId);
     if (!context) return json({ ok: false, error: "Job not found" }, 404);
-    const config = liveConfig(context, await jobVocabulary(jobId), voice, langs);
+    const config = liveConfig(context, await jobVocabulary(jobId), voice, langs, chatLang);
     const now = Date.now();
     record(model);
     const token = await ai.authTokens.create({
@@ -44,7 +46,7 @@ export async function POST(req: NextRequest) {
         httpOptions: { apiVersion: "v1alpha" },
       },
     });
-    logLine("live_token", { jobId, model, voice, langs });
+    logLine("live_token", { jobId, model, voice, langs, chatLang });
     return json({ ok: true, token: token.name, model, config });
   } catch (e) {
     return errorResponse(e);

@@ -54,7 +54,8 @@ import {
 } from "@/components/Walkie";
 import { usePoll } from "@/hooks/usePoll";
 import { useTechId } from "@/hooks/useTechId";
-import { useTranslatePref, useTranslations } from "@/hooks/useTranslation";
+import { seedTranslation, useTranslatePref, useTranslations } from "@/hooks/useTranslation";
+import { greetingEn, greetingIn, type GreetingKind } from "@/lib/greetings";
 import { TARGETS, type TranslateTarget } from "@/lib/translate";
 import { MicCapture, pcmToWav } from "@/lib/live/audio";
 import { LiveController } from "@/lib/live/session";
@@ -159,6 +160,8 @@ export function JobScreen({ id }: { id: string }) {
     }
   }, [job?.status, s.status, id, router]);
 
+  // The chat language (set further down), read when a call starts.
+  const chatLangRef = useRef<string | null>(null);
   const startLive = useCallback(
     (opts?: { muted?: boolean; camera?: boolean }) => {
       if (!view) return;
@@ -174,6 +177,7 @@ export function JobScreen({ id }: { id: string }) {
           approvalWaitCapSec: view.session.approvalWaitCapSec,
           voice: voice.id,
           langs: langKey.split(","),
+          chatLang: chatLangRef.current,
         },
         opts,
       );
@@ -530,15 +534,26 @@ export function JobScreen({ id }: { id: string }) {
     .find((m) => m.from === "supervisor");
 
   // Translate button: display-only, the stored conversation never changes.
-  const [lang, setLang] = useTranslatePref();
+  // Until the technician picks one, the chat is in the language of their profile.
+  const [lang, setLang] = useTranslatePref(techId, hearLang);
   const [langOpen, setLangOpen] = useState(false);
-  const greeting = offline
-    ? help
-      ? "No signal here. Camera help needs signal."
-      : "No signal here. Record a voice note and I'll fill the job in when you're back online."
-    : help
-      ? `Hi ${me?.name ?? view?.technician?.name ?? "there"}, what do you need help with? Show me on camera.`
-      : `Hi ${me?.name ?? view?.technician?.name ?? "there"}, what did you fix on this job?`;
+  const greetName = me?.name ?? view?.technician?.name ?? "there";
+  const greetKind: GreetingKind = offline ? (help ? "offline-help" : "offline") : help ? "help" : "job";
+  const greeting = greetingEn(greetKind, greetName);
+  // Built-in greetings (Hindi, Telugu and their English-letter forms) show at once, with no Gemini call.
+  const builtIn = greetingIn(lang, greetKind, greetName);
+  if (lang && builtIn) seedTranslation(lang, greeting, builtIn);
+  // FieldNote speaks the chat language: a call that is on switches when it changes here.
+  useEffect(() => {
+    chatLangRef.current = lang;
+    live.setChatLang(lang);
+  }, [lang, live]);
+  // …and the chat follows when the technician asks FieldNote to switch ("Telugu lo matladu").
+  const switchAt = s.langSwitch?.at;
+  useEffect(() => {
+    if (s.langSwitch) setLang(s.langSwitch.lang);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [switchAt]);
   const toTranslate = [
     greeting,
     ...lines
