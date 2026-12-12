@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Arrows } from "./Arrows";
 
 const fmt = (s: number) => {
@@ -112,9 +112,9 @@ export function VideoPlayer({
   title?: string;
   poster?: string;
   rounded?: string;
-  /** Same file served by this app, used if the CDN can't be reached. */
-  fallback?: string;
-  posterFallback?: string;
+  /** Other copies of the same file, tried in order if the source can't be loaded. */
+  fallback?: string | string[];
+  posterFallback?: string | string[];
   /** Text beside the big play button before the first play, e.g. "Watch the demo". */
   label?: string;
   /** Starting playback speed (one of rates). */
@@ -133,20 +133,38 @@ export function VideoPlayer({
   const video = useRef<HTMLVideoElement>(null);
   const [cur, setCur] = useState(src);
   const [pic, setPic] = useState(poster);
+  // The source, then each copy to try in turn (CDN, GitHub, this app).
+  const chainKey = JSON.stringify([src, fallback ?? []]);
+  const chain = useMemo(() => [src, ...[fallback ?? []].flat()], [chainKey]); // eslint-disable-line react-hooks/exhaustive-deps
   const fallBack = useCallback(() => {
-    if (fallback) setCur((c) => (c === fallback ? c : fallback));
-  }, [fallback]);
+    setCur((c) => {
+      const i = chain.indexOf(c);
+      return i >= 0 && i < chain.length - 1 ? chain[i + 1] : c;
+    });
+  }, [chain]);
   useEffect(() => {
     // The error may have happened before hydration, when no handler was listening.
     const v = video.current;
     if (v && (v.error || v.networkState === HTMLMediaElement.NETWORK_NO_SOURCE)) fallBack();
   }, [fallBack]);
+  const posterKey = JSON.stringify([poster, posterFallback ?? []]);
   useEffect(() => {
-    if (!poster || !posterFallback || poster === posterFallback) return;
-    const img = new Image();
-    img.onerror = () => setPic(posterFallback);
-    img.src = poster;
-  }, [poster, posterFallback]);
+    if (!poster) return;
+    // Try each copy of the poster until one loads.
+    const list = [poster, ...[posterFallback ?? []].flat()];
+    let cancelled = false;
+    const tryAt = (i: number) => {
+      if (cancelled || i >= list.length) return;
+      const img = new Image();
+      img.onload = () => !cancelled && i > 0 && setPic(list[i]);
+      img.onerror = () => tryAt(i + 1);
+      img.src = list[i];
+    };
+    tryAt(0);
+    return () => {
+      cancelled = true;
+    };
+  }, [posterKey]); // eslint-disable-line react-hooks/exhaustive-deps
   const track = useRef<HTMLDivElement>(null);
   const [playing, setPlaying] = useState(false);
   const [started, setStarted] = useState(false);

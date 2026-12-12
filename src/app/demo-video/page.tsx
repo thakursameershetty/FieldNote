@@ -6,7 +6,7 @@ import Link from "next/link";
 import { Clips } from "./Clips";
 import { Arrows } from "./Arrows";
 import { Dock } from "./Dock";
-import { media } from "./media";
+import { media, mediaFallbacks } from "./media";
 import { Nav } from "./Nav";
 import { ScrollStory } from "./ScrollStory";
 import { VideoPlayer } from "./VideoPlayer";
@@ -119,7 +119,7 @@ export default function DemoVideo() {
 
       <div data-main-video className="mt-7 rounded-[24px] shadow-[0_30px_60px_-30px_rgba(15,15,23,0.6)]">
         {ready ? (
-          <VideoPlayer src={media(`/${FILE}`)} fallback={`/${FILE}`} label="Play" speed={1} rates={[0.75, 1, 1.25]} chapters={CHAPTERS} globalKeys />
+          <VideoPlayer src={media(`/${FILE}`)} fallback={mediaFallbacks(`/${FILE}`)} label="Play" speed={1} rates={[0.75, 1, 1.25]} chapters={CHAPTERS} globalKeys />
         ) : (
           <div className="grid aspect-video w-full place-items-center rounded-[24px] bg-ink px-6 text-center text-white/80">
             <div>
